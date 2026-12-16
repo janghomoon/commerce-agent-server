@@ -2,6 +2,37 @@
 
 ## 목표
 
-주문 상태와 재고, 반품·교환 정책을 함께 확인해 반품이나 교환이 가능한지 근거와 함께 안내하는 AI 에이전트 서버를 개발합니다.
+운영팀의 교환 검토를 돕는 AI 에이전트를 만듭니다. 주문 상태와 재고, 교환 정책을 바탕으로 교환 가능 여부와 근거를 제시하고 고객 안내 문구를 작성합니다.
 
-첫 목표는 “주문 A123의 재킷을 M에서 L로 교환할 수 있나요?”라는 질문에 적용되는 정책과 L 사이즈 재고를 제시하고, 재고를 확인할 수 없을 때는 판단을 보류하는 것입니다.
+## 로컬 실행
+
+JDK 21과 Docker Desktop을 준비합니다. Spring Boot는 로컬에서 실행하고, PostgreSQL과 pgvector는 컨테이너 하나에서 사용합니다.
+
+### 1. 데이터베이스 준비
+
+처음 설정할 때만 프로젝트 루트에서 `cp -n .env.example .env`를 실행하고, `.env`의 `POSTGRES_PASSWORD`에 비밀번호를 입력합니다. 기존 DB를 사용한다면 초기화할 때 설정한 비밀번호를 유지합니다.
+
+```sh
+docker compose up -d --wait
+```
+
+처음 생성한 DB에는 [초기화 스크립트](docker/init.sql)가 `vector` 확장을 설치합니다. 이후에는 Docker Desktop에서 `commerce-agent-postgres`를 시작하거나 중지할 수 있습니다.
+
+### 2. 서버 실행
+
+프로젝트 루트에서 아래 명령을 실행하거나 IntelliJ에서 `CommerceAgentServerApplication.kt`를 실행합니다.
+
+```sh
+./gradlew bootRun
+```
+
+기본 `local` 프로필은 `.env`를 읽고 `localhost:5432/commerce_agent`에 `commerce` 사용자로 접속합니다. [서버 상태](http://localhost:8080/actuator/health)에서 `UP`을 확인합니다.
+
+### 3. pgvector 확인
+
+아래 명령으로 확장 버전과 동일한 두 벡터의 코사인 거리(`0`)를 확인합니다.
+
+```sh
+docker exec commerce-agent-postgres psql -U commerce -d commerce_agent \
+  -c "SELECT extversion, '[1,0,0]'::vector <=> '[1,0,0]'::vector AS distance FROM pg_extension WHERE extname = 'vector';"
+```
