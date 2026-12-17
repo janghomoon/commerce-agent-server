@@ -42,3 +42,9 @@ curl -i http://localhost:8080/test
 docker exec commerce-agent-postgres psql -U commerce -d commerce_agent \
   -c "SELECT extversion, '[1,0,0]'::vector <=> '[1,0,0]'::vector AS distance FROM pg_extension WHERE extname = 'vector';"
 ```
+
+### OpenAI API 키 설정 (선택)
+
+로컬에서 OpenAI를 사용할 때만 프로젝트 루트의 `.env`에 `OPENAI_API_KEY`를 추가합니다. `local` 프로필은 이 값을 `spring.ai.openai.api-key`로 읽습니다. 실제 키는 `.env.example`에 기록하지 않습니다.
+
+기본 빌드와 테스트에는 키가 필요 없습니다. 현재는 키 설정만 준비된 상태이며 서버 기동 시 OpenAI를 호출하지 않습니다.
