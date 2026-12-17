@@ -28,6 +28,12 @@ docker compose up -d --wait
 
 기본 `local` 프로필은 `.env`를 읽고 `localhost:5432/commerce_agent`에 `commerce` 사용자로 접속합니다. [서버 상태](http://localhost:8080/actuator/health)에서 `UP`을 확인합니다.
 
+로컬 서버에서 다음 명령을 실행하면 HTTP 200과 `{"message":"spring controller 확인"}` 응답을 확인할 수 있습니다. 이 경로는 `local`, `test` 프로필에서만 활성화됩니다.
+
+```sh
+curl -i http://localhost:8080/test
+```
+
 ### 3. pgvector 확인
 
 아래 명령으로 확장 버전과 동일한 두 벡터의 코사인 거리(`0`)를 확인합니다.
