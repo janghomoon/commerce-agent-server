@@ -7,5 +7,5 @@ import org.springframework.boot.runApplication
 class CommerceAgentServerApplication
 
 fun main(args: Array<String>) {
-	runApplication<CommerceAgentServerApplication>(*args)
+    runApplication<CommerceAgentServerApplication>(*args)
 }
