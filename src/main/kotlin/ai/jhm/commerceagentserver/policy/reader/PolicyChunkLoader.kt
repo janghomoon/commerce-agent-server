@@ -17,8 +17,7 @@ class PolicyChunkLoader(
         return files
     }
 
-    fun parse(name: String, bytes: ByteArray): List<PolicyChunk> =
-        reader.read(name, bytes).flatMap(parser::parse)
+    fun parse(name: String, bytes: ByteArray): List<PolicyChunk> = reader.read(name, bytes).flatMap(parser::parse)
 
     fun validate(chunks: List<PolicyChunk>) {
         val keys = mutableSetOf<String>()

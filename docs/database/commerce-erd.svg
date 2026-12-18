@@ -1,0 +1,268 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="2050" viewBox="0 0 1200 2050" role="img" aria-labelledby="title desc">
+<title id="title">Commerce Agent · PostgreSQL V1 키 관계도</title>
+<desc id="desc">왼쪽 부모 키에서 오른쪽 외래 키로 연결합니다. 점선은 선택 참조이며 같은 행의 컬럼은 한 키입니다.</desc>
+<style>text{font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif}.code{font-family:Menlo,Consolas,monospace}</style>
+<rect x="0" y="0" width="1200" height="2050" rx="0" fill="#f3f6fa" stroke="none"/>
+<rect x="0" y="0" width="1200" height="116" rx="0" fill="#142c45" stroke="none"/>
+<text class="code" x="34" y="34" fill="#92e6d6" font-size="16" font-weight="700">COMMERCE AGENT   /   POSTGRESQL     •     V1</text>
+<text x="34" y="86" fill="white" font-size="34" font-weight="700">주문과 정책 데이터 관계도</text>
+<text class="code" x="704" y="81" fill="white" font-size="19" font-weight="600">14 TABLES    14 PK    19 FK    17 UK</text>
+<text x="34" y="151" fill="#142c45" font-size="18" font-weight="700">PK  기본 키</text>
+<text x="166" y="151" fill="#225ba5" font-size="18" font-weight="700">FK  외래 키</text>
+<text x="302" y="151" fill="#6744a5" font-size="18" font-weight="700">UK  고유 키</text>
+<text x="455" y="151" fill="#536b82" font-size="17" font-weight="500">한 줄은 하나의 키   /   실선은 필수 · 점선은 선택   /   부모 한 건에 자식 0..N건</text>
+<rect x="34" y="190" width="42" height="30" rx="6" fill="#00776d" stroke="none"/>
+<text class="code" x="44" y="211" fill="white" font-size="18" font-weight="700">01</text>
+<text x="90" y="213" fill="#142c45" font-size="23" font-weight="700">상품과 옵션</text>
+<text x="354" y="212" fill="#536b82" font-size="17" font-weight="500">한 상품에서 색상과 사이즈가 같은 옵션은 한 번만 등록할 수 있습니다.</text>
+<rect x="34" y="238" width="245" height="108" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="35" y="239" width="243" height="40" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="50" y="265" fill="#142c45" font-size="19" font-weight="700">brand</text>
+<text x="181" y="265" fill="#536b82" font-size="15" font-weight="600">브랜드</text>
+<text class="code" x="50" y="300" fill="#142c45" font-size="16" font-weight="700">PK</text>
+<text class="code" x="92" y="300" fill="#142c45" font-size="17" font-weight="500">id</text>
+<text class="code" x="50" y="330" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="92" y="330" fill="#6744a5" font-size="17" font-weight="500">brand_code</text>
+<rect x="34" y="362" width="245" height="108" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="35" y="363" width="243" height="40" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="50" y="389" fill="#142c45" font-size="19" font-weight="700">seller</text>
+<text x="181" y="389" fill="#536b82" font-size="15" font-weight="600">판매자</text>
+<text class="code" x="50" y="424" fill="#142c45" font-size="16" font-weight="700">PK</text>
+<text class="code" x="92" y="424" fill="#142c45" font-size="17" font-weight="500">id</text>
+<text class="code" x="50" y="454" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="92" y="454" fill="#6744a5" font-size="17" font-weight="500">seller_code</text>
+<rect x="361" y="267" width="280" height="168" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="362" y="268" width="278" height="40" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="377" y="294" fill="#142c45" font-size="19" font-weight="700">product</text>
+<text x="543" y="294" fill="#536b82" font-size="15" font-weight="600">상품</text>
+<text class="code" x="377" y="329" fill="#142c45" font-size="16" font-weight="700">PK</text>
+<text class="code" x="419" y="329" fill="#142c45" font-size="17" font-weight="500">id</text>
+<text class="code" x="377" y="359" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="419" y="359" fill="#225ba5" font-size="17" font-weight="500">brand_id</text>
+<text class="code" x="377" y="389" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="419" y="389" fill="#225ba5" font-size="17" font-weight="500">seller_id</text>
+<text class="code" x="377" y="419" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="419" y="419" fill="#6744a5" font-size="17" font-weight="500">product_code</text>
+<rect x="727" y="254" width="439" height="168" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="728" y="255" width="437" height="40" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="743" y="281" fill="#142c45" font-size="19" font-weight="700">product_option</text>
+<text x="1068" y="281" fill="#536b82" font-size="15" font-weight="600">상품옵션</text>
+<text class="code" x="743" y="316" fill="#142c45" font-size="16" font-weight="700">PK</text>
+<text class="code" x="785" y="316" fill="#142c45" font-size="17" font-weight="500">id</text>
+<text class="code" x="743" y="346" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="785" y="346" fill="#225ba5" font-size="17" font-weight="500">product_id</text>
+<text class="code" x="743" y="376" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="785" y="376" fill="#6744a5" font-size="17" font-weight="500">product_id, color_code, size_code</text>
+<text class="code" x="743" y="406" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="785" y="406" fill="#6744a5" font-size="17" font-weight="500">sku</text>
+<path d="M279 262 C322.46 262 317.54 353 352 353" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="279" cy="262" r="4" fill="#547da9"/><path d="M350 347 l11 6 -11 6Z" fill="#547da9"/>
+<path d="M279 386 C322.46 386 317.54 383 352 383" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="279" cy="386" r="4" fill="#547da9"/><path d="M350 377 l11 6 -11 6Z" fill="#547da9"/>
+<path d="M641 286 C686.58 286 681.42 340 718 340" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="641" cy="286" r="4" fill="#547da9"/><path d="M716 334 l11 6 -11 6Z" fill="#547da9"/>
+<rect x="34" y="509" width="42" height="30" rx="6" fill="#00776d" stroke="none"/>
+<text class="code" x="44" y="530" fill="white" font-size="18" font-weight="700">02</text>
+<text x="90" y="532" fill="#142c45" font-size="23" font-weight="700">주문 상품과 재고</text>
+<text x="354" y="531" fill="#536b82" font-size="17" font-weight="500">주문 당시 브랜드와 판매자를 기록하고, 재고는 옵션과 창고의 조합으로 구분합니다.</text>
+<rect x="34" y="560" width="320" height="108" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="35" y="561" width="318" height="40" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="50" y="587" fill="#142c45" font-size="19" font-weight="700">orders</text>
+<text x="256" y="587" fill="#536b82" font-size="15" font-weight="600">주문</text>
+<text class="code" x="50" y="622" fill="#142c45" font-size="16" font-weight="700">PK</text>
+<text class="code" x="92" y="622" fill="#142c45" font-size="17" font-weight="500">id</text>
+<text class="code" x="50" y="652" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="92" y="652" fill="#6744a5" font-size="17" font-weight="500">order_no</text>
+<path d="M354 584 C467.42 584 454.58 646 559 646" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="354" cy="584" r="4" fill="#547da9"/><path d="M557 640 l11 6 -11 6Z" fill="#547da9"/>
+<rect x="34" y="680" width="320" height="48" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="35" y="681" width="318" height="46" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="50" y="710" fill="#142c45" font-size="19" font-weight="700">brand</text>
+<text x="276" y="710" fill="#536b82" font-size="15" font-weight="600">PK  id</text>
+<path d="M354 704 C467.42 704 454.58 676 559 676" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="354" cy="704" r="4" fill="#547da9"/><path d="M557 670 l11 6 -11 6Z" fill="#547da9"/>
+<rect x="34" y="744" width="320" height="48" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="35" y="745" width="318" height="46" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="50" y="774" fill="#142c45" font-size="19" font-weight="700">seller</text>
+<text x="276" y="774" fill="#536b82" font-size="15" font-weight="600">PK  id</text>
+<path d="M354 768 C467.42 768 454.58 706 559 706" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="354" cy="768" r="4" fill="#547da9"/><path d="M557 700 l11 6 -11 6Z" fill="#547da9"/>
+<rect x="34" y="808" width="320" height="48" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="35" y="809" width="318" height="46" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="50" y="838" fill="#142c45" font-size="19" font-weight="700">product_option</text>
+<text x="276" y="838" fill="#536b82" font-size="15" font-weight="600">PK  id</text>
+<path d="M354 832 C467.42 832 454.58 736 559 736" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="354" cy="832" r="4" fill="#547da9"/><path d="M557 730 l11 6 -11 6Z" fill="#547da9"/>
+<rect x="34" y="872" width="320" height="108" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="35" y="873" width="318" height="40" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="50" y="899" fill="#142c45" font-size="19" font-weight="700">warehouse</text>
+<text x="256" y="899" fill="#536b82" font-size="15" font-weight="600">창고</text>
+<text class="code" x="50" y="934" fill="#142c45" font-size="16" font-weight="700">PK</text>
+<text class="code" x="92" y="934" fill="#142c45" font-size="17" font-weight="500">id</text>
+<text class="code" x="50" y="964" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="92" y="964" fill="#6744a5" font-size="17" font-weight="500">warehouse_code</text>
+<path d="M354 896 C467.42 896 454.58 766 559 766" fill="none" stroke="#00776d" stroke-width="2.4" stroke-dasharray="6 5"/>
+<circle cx="354" cy="896" r="4" fill="#00776d"/><path d="M557 760 l11 6 -11 6Z" fill="#00776d"/>
+<rect x="568" y="560" width="598" height="288" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="569" y="561" width="596" height="40" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="584" y="587" fill="#142c45" font-size="19" font-weight="700">order_item</text>
+<text x="1068" y="587" fill="#536b82" font-size="15" font-weight="600">주문상품</text>
+<text class="code" x="584" y="622" fill="#142c45" font-size="16" font-weight="700">PK</text>
+<text class="code" x="626" y="622" fill="#142c45" font-size="17" font-weight="500">id</text>
+<text class="code" x="584" y="652" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="626" y="652" fill="#225ba5" font-size="17" font-weight="500">order_id</text>
+<text class="code" x="584" y="682" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="626" y="682" fill="#225ba5" font-size="17" font-weight="500">brand_id</text>
+<text class="code" x="584" y="712" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="626" y="712" fill="#225ba5" font-size="17" font-weight="500">seller_id</text>
+<text class="code" x="584" y="742" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="626" y="742" fill="#225ba5" font-size="17" font-weight="500">product_option_id</text>
+<text class="code" x="584" y="772" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="626" y="772" fill="#225ba5" font-size="17" font-weight="500">return_warehouse_id</text>
+<text class="code" x="584" y="802" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="626" y="802" fill="#6744a5" font-size="17" font-weight="500">order_id, id</text>
+<text class="code" x="584" y="832" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="626" y="832" fill="#6744a5" font-size="17" font-weight="500">order_id, line_no</text>
+<rect x="568" y="869" width="598" height="168" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="569" y="870" width="596" height="40" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="584" y="896" fill="#142c45" font-size="19" font-weight="700">inventory</text>
+<text x="1068" y="896" fill="#536b82" font-size="15" font-weight="600">재고</text>
+<text class="code" x="584" y="931" fill="#142c45" font-size="16" font-weight="700">PK</text>
+<text class="code" x="626" y="931" fill="#142c45" font-size="17" font-weight="500">id</text>
+<text class="code" x="584" y="961" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="626" y="961" fill="#225ba5" font-size="17" font-weight="500">product_option_id</text>
+<text class="code" x="584" y="991" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="626" y="991" fill="#225ba5" font-size="17" font-weight="500">warehouse_id</text>
+<text class="code" x="584" y="1021" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="626" y="1021" fill="#6744a5" font-size="17" font-weight="500">product_option_id, warehouse_id</text>
+<path d="M354 843 C467.42 843 454.58 955 559 955" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="354" cy="843" r="4" fill="#547da9"/><path d="M557 949 l11 6 -11 6Z" fill="#547da9"/>
+<path d="M354 949 C467.42 949 454.58 985 559 985" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="354" cy="949" r="4" fill="#547da9"/><path d="M557 979 l11 6 -11 6Z" fill="#547da9"/>
+<rect x="34" y="1080" width="42" height="30" rx="6" fill="#00776d" stroke="none"/>
+<text class="code" x="44" y="1101" fill="white" font-size="18" font-weight="700">03</text>
+<text x="90" y="1103" fill="#142c45" font-size="23" font-weight="700">취소 · 반품 · 교환</text>
+<text x="354" y="1102" fill="#536b82" font-size="17" font-weight="500">두 복합 FK가 order_id를 공유하므로 다른 주문의 상품은 연결할 수 없습니다.</text>
+<rect x="34" y="1155" width="204" height="48" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="35" y="1156" width="202" height="46" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="50" y="1185" fill="#142c45" font-size="19" font-weight="700">orders</text>
+<text x="160" y="1185" fill="#536b82" font-size="15" font-weight="600">PK  id</text>
+<rect x="312" y="1138" width="278" height="168" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="313" y="1139" width="276" height="40" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="328" y="1165" fill="#142c45" font-size="19" font-weight="700">claim</text>
+<text x="492" y="1165" fill="#536b82" font-size="15" font-weight="600">클레임</text>
+<text class="code" x="328" y="1200" fill="#142c45" font-size="16" font-weight="700">PK</text>
+<text class="code" x="370" y="1200" fill="#142c45" font-size="17" font-weight="500">id</text>
+<text class="code" x="328" y="1230" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="370" y="1230" fill="#225ba5" font-size="17" font-weight="500">order_id</text>
+<text class="code" x="328" y="1260" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="370" y="1260" fill="#6744a5" font-size="17" font-weight="500">claim_no</text>
+<text class="code" x="328" y="1290" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="370" y="1290" fill="#6744a5" font-size="17" font-weight="500">order_id, id</text>
+<path d="M238 1179 C277.22 1179 272.78 1224 303 1224" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="238" cy="1179" r="4" fill="#547da9"/><path d="M301 1218 l11 6 -11 6Z" fill="#547da9"/>
+<rect x="731" y="1172" width="435" height="198" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="732" y="1173" width="433" height="40" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="747" y="1199" fill="#142c45" font-size="19" font-weight="700">claim_item</text>
+<text x="1068" y="1199" fill="#536b82" font-size="15" font-weight="600">클레임상품</text>
+<text class="code" x="747" y="1234" fill="#142c45" font-size="16" font-weight="700">PK</text>
+<text class="code" x="789" y="1234" fill="#142c45" font-size="17" font-weight="500">id</text>
+<text class="code" x="747" y="1264" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="789" y="1264" fill="#225ba5" font-size="17" font-weight="500">order_id, claim_id</text>
+<text class="code" x="747" y="1294" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="789" y="1294" fill="#225ba5" font-size="17" font-weight="500">order_id, order_item_id</text>
+<text class="code" x="747" y="1324" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="789" y="1324" fill="#225ba5" font-size="17" font-weight="500">exchange_option_id</text>
+<text class="code" x="747" y="1354" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="789" y="1354" fill="#6744a5" font-size="17" font-weight="500">claim_id, order_item_id</text>
+<path d="M590 1284 C664.73 1284 656.27 1258 722 1258" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="590" cy="1284" r="4" fill="#547da9"/><path d="M720 1252 l11 6 -11 6Z" fill="#547da9"/>
+<rect x="312" y="1322" width="278" height="48" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="313" y="1323" width="276" height="46" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="328" y="1352" fill="#142c45" font-size="19" font-weight="700">order_item</text>
+<text x="512" y="1352" fill="#536b82" font-size="15" font-weight="600">UK</text>
+<path d="M590 1346 C664.73 1346 656.27 1288 722 1288" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="590" cy="1346" r="4" fill="#547da9"/><path d="M720 1282 l11 6 -11 6Z" fill="#547da9"/>
+<rect x="312" y="1385" width="278" height="48" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="313" y="1386" width="276" height="46" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="328" y="1415" fill="#142c45" font-size="19" font-weight="700">product_option</text>
+<text x="512" y="1415" fill="#536b82" font-size="15" font-weight="600">PK  id</text>
+<path d="M590 1409 C664.73 1409 656.27 1318 722 1318" fill="none" stroke="#00776d" stroke-width="2.4" stroke-dasharray="6 5"/>
+<circle cx="590" cy="1409" r="4" fill="#00776d"/><path d="M720 1312 l11 6 -11 6Z" fill="#00776d"/>
+<text x="34" y="1270" fill="#536b82" font-size="16" font-weight="600">복합 FK의 참조 대상</text>
+<text class="code" x="34" y="1300" fill="#142c45" font-size="16" font-weight="600">claim</text>
+<text class="code" x="34" y="1326" fill="#6744a5" font-size="16" font-weight="500">(order_id, id)</text>
+<text class="code" x="34" y="1364" fill="#142c45" font-size="16" font-weight="600">order_item</text>
+<text class="code" x="34" y="1390" fill="#6744a5" font-size="16" font-weight="500">(order_id, id)</text>
+<rect x="34" y="1465" width="42" height="30" rx="6" fill="#00776d" stroke="none"/>
+<text class="code" x="44" y="1486" fill="white" font-size="18" font-weight="700">04</text>
+<text x="90" y="1488" fill="#142c45" font-size="23" font-weight="700">행사와 사은품</text>
+<text x="354" y="1487" fill="#536b82" font-size="17" font-weight="500">상품에 적용된 행사와 주문에 지급된 사은품을 구분합니다.</text>
+<rect x="34" y="1520" width="320" height="48" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="35" y="1521" width="318" height="46" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="50" y="1550" fill="#142c45" font-size="19" font-weight="700">order_item</text>
+<text x="276" y="1550" fill="#536b82" font-size="15" font-weight="600">PK  id</text>
+<rect x="34" y="1590" width="320" height="108" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="35" y="1591" width="318" height="40" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="50" y="1617" fill="#142c45" font-size="19" font-weight="700">promotion</text>
+<text x="256" y="1617" fill="#536b82" font-size="15" font-weight="600">행사</text>
+<text class="code" x="50" y="1652" fill="#142c45" font-size="16" font-weight="700">PK</text>
+<text class="code" x="92" y="1652" fill="#142c45" font-size="17" font-weight="500">id</text>
+<text class="code" x="50" y="1682" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="92" y="1682" fill="#6744a5" font-size="17" font-weight="500">campaign_code</text>
+<rect x="34" y="1725" width="320" height="48" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="35" y="1726" width="318" height="46" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="50" y="1755" fill="#142c45" font-size="19" font-weight="700">orders</text>
+<text x="276" y="1755" fill="#536b82" font-size="15" font-weight="600">PK  id</text>
+<rect x="34" y="1795" width="320" height="48" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="35" y="1796" width="318" height="46" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="50" y="1825" fill="#142c45" font-size="19" font-weight="700">product_option</text>
+<text x="276" y="1825" fill="#536b82" font-size="15" font-weight="600">PK  id</text>
+<rect x="568" y="1518" width="598" height="168" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="569" y="1519" width="596" height="40" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="584" y="1545" fill="#142c45" font-size="19" font-weight="700">order_item_promotion</text>
+<text x="1068" y="1545" fill="#536b82" font-size="15" font-weight="600">행사적용</text>
+<text class="code" x="584" y="1580" fill="#142c45" font-size="16" font-weight="700">PK</text>
+<text class="code" x="626" y="1580" fill="#142c45" font-size="17" font-weight="500">id</text>
+<text class="code" x="584" y="1610" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="626" y="1610" fill="#225ba5" font-size="17" font-weight="500">order_item_id</text>
+<text class="code" x="584" y="1640" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="626" y="1640" fill="#225ba5" font-size="17" font-weight="500">promotion_id</text>
+<text class="code" x="584" y="1670" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="626" y="1670" fill="#6744a5" font-size="17" font-weight="500">order_item_id, promotion_id</text>
+<rect x="568" y="1698" width="598" height="198" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="569" y="1699" width="596" height="40" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="584" y="1725" fill="#142c45" font-size="19" font-weight="700">order_gift</text>
+<text x="1068" y="1725" fill="#536b82" font-size="15" font-weight="600">사은품</text>
+<text class="code" x="584" y="1760" fill="#142c45" font-size="16" font-weight="700">PK</text>
+<text class="code" x="626" y="1760" fill="#142c45" font-size="17" font-weight="500">id</text>
+<text class="code" x="584" y="1790" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="626" y="1790" fill="#225ba5" font-size="17" font-weight="500">promotion_id</text>
+<text class="code" x="584" y="1820" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="626" y="1820" fill="#225ba5" font-size="17" font-weight="500">order_id</text>
+<text class="code" x="584" y="1850" fill="#225ba5" font-size="16" font-weight="700">FK</text>
+<text class="code" x="626" y="1850" fill="#225ba5" font-size="17" font-weight="500">gift_option_id</text>
+<text class="code" x="584" y="1880" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="626" y="1880" fill="#6744a5" font-size="17" font-weight="500">order_id, promotion_id, gift_option_id</text>
+<path d="M354 1544 C467.42 1544 454.58 1604 559 1604" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="354" cy="1544" r="4" fill="#547da9"/><path d="M557 1598 l11 6 -11 6Z" fill="#547da9"/>
+<path d="M354 1614 C467.42 1614 454.58 1634 559 1634" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="354" cy="1614" r="4" fill="#547da9"/><path d="M557 1628 l11 6 -11 6Z" fill="#547da9"/>
+<path d="M354 1668 C467.42 1668 454.58 1784 559 1784" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="354" cy="1668" r="4" fill="#547da9"/><path d="M557 1778 l11 6 -11 6Z" fill="#547da9"/>
+<path d="M354 1749 C467.42 1749 454.58 1814 559 1814" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="354" cy="1749" r="4" fill="#547da9"/><path d="M557 1808 l11 6 -11 6Z" fill="#547da9"/>
+<path d="M354 1819 C467.42 1819 454.58 1844 559 1844" fill="none" stroke="#547da9" stroke-width="2.4"/>
+<circle cx="354" cy="1819" r="4" fill="#547da9"/><path d="M557 1838 l11 6 -11 6Z" fill="#547da9"/>
+<rect x="34" y="1912" width="587" height="108" rx="10" fill="white" stroke="#c8d5e2"/>
+<rect x="35" y="1913" width="585" height="40" rx="9" fill="#e3edf7" stroke="none"/>
+<text class="code" x="50" y="1939" fill="#142c45" font-size="19" font-weight="700">policy_rule</text>
+<text x="523" y="1939" fill="#536b82" font-size="15" font-weight="600">정책기준</text>
+<text class="code" x="50" y="1974" fill="#142c45" font-size="16" font-weight="700">PK</text>
+<text class="code" x="92" y="1974" fill="#142c45" font-size="17" font-weight="500">id</text>
+<text class="code" x="50" y="2004" fill="#6744a5" font-size="16" font-weight="700">UK</text>
+<text class="code" x="92" y="2004" fill="#6744a5" font-size="17" font-weight="500">policy_id, version, chunk_id, rule_code</text>
+<text x="656" y="1950" fill="#00776d" font-size="20" font-weight="700">정책 조항과의 논리적 연결</text>
+<text x="656" y="1982" fill="#536b82" font-size="17" font-weight="500">문서 ID · 버전 · 조항 ID로 PDF 청크를 찾습니다.</text>
+<text x="656" y="2010" fill="#536b82" font-size="17" font-weight="500">같은 조항 안에서는 rule_code로 기준을 구분합니다.</text>
+</svg>

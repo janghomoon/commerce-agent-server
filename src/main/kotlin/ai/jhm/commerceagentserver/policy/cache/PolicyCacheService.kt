@@ -32,11 +32,10 @@ data class PolicyQuery(
     val campaign: String? = null,
     val asOf: LocalDate = LocalDate.now(ZoneId.of("Asia/Seoul")),
 ) {
-    fun matches(metadata: PolicyMetadata): Boolean =
-        (documentId == null || documentId == metadata.documentId) &&
-            applies(metadata.brand, brand) &&
-            applies(metadata.campaign, campaign) &&
-            asOf in metadata.effectiveFrom..metadata.effectiveTo
+    fun matches(metadata: PolicyMetadata): Boolean = (documentId == null || documentId == metadata.documentId) &&
+        applies(metadata.brand, brand) &&
+        applies(metadata.campaign, campaign) &&
+        asOf in metadata.effectiveFrom..metadata.effectiveTo
 
     private fun applies(scope: String, requested: String?) = requested == null || scope == "ALL" || scope == requested
 }
@@ -69,11 +68,10 @@ class PolicyCacheService(
             byKey.getIfPresent(key)?.takeIf { query.matches(it.metadata) }
         }
 
-        fun find(chunkId: String, query: PolicyQuery): PolicyChunk? =
-            keysById[chunkId].orEmpty().asSequence()
-                .mapNotNull { byKey.getIfPresent(it) }
-                .filter { query.matches(it.metadata) }
-                .maxByOrNull { it.metadata.version }
+        fun find(chunkId: String, query: PolicyQuery): PolicyChunk? = keysById[chunkId].orEmpty().asSequence()
+            .mapNotNull { byKey.getIfPresent(it) }
+            .filter { query.matches(it.metadata) }
+            .maxByOrNull { it.metadata.version }
     }
 
     private fun validatedSnapshot(files: Map<String, CachedPdf>): Snapshot {
@@ -91,8 +89,7 @@ class PolicyCacheService(
 
     fun list(query: PolicyQuery): List<PolicyChunk> = current.list(query)
 
-    fun find(chunkId: String, query: PolicyQuery): PolicyChunk? =
-        current.find(chunkId, query)
+    fun find(chunkId: String, query: PolicyQuery): PolicyChunk? = current.find(chunkId, query)
 
     @Synchronized
     fun refresh(): PolicyRefreshResult {

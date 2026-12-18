@@ -78,3 +78,6 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+# Personal SQL fixtures and local working files
+/local/

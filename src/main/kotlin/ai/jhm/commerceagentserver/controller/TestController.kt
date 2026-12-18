@@ -22,8 +22,7 @@ class TestController(private val cache: PolicyCacheService) {
     fun listChunks(@ModelAttribute query: PolicyQuery): List<PolicyChunk> = cache.list(query)
 
     @GetMapping("/test/chunks/{chunkId}")
-    fun getChunk(@PathVariable chunkId: String, @ModelAttribute query: PolicyQuery): PolicyChunk =
-        cache.find(chunkId, query) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    fun getChunk(@PathVariable chunkId: String, @ModelAttribute query: PolicyQuery): PolicyChunk = cache.find(chunkId, query) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
 
     @PostMapping("/test/chunks/refresh")
     fun refresh() = cache.refresh()

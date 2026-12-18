@@ -1,0 +1,54 @@
+# IntelliJ HTTP Client · local 프로필의 샘플 주문 전용
+@base = http://127.0.0.1:18086/test/orders
+@at = 2026-12-18T05:00:00Z
+
+### 주문 조회 · A123, JK01, NAVY, M
+GET {{base}}/A123?memberId=1001
+
+### SC-01 · ELIGIBLE, availableStock 5
+POST {{base}}/A123/exchange?memberId=1001&requestedAt={{at}}
+Content-Type: application/json
+
+{"item":{"lineNo":1,"quantity":1,"worn":false,"tagAttached":true},"sizeCode":"L"}
+
+### SC-02 · BRAND_EXCEPTION, availableStock 2
+POST {{base}}/B204/exchange?memberId=1002&requestedAt={{at}}
+Content-Type: application/json
+
+{"item":{"lineNo":1,"quantity":1,"worn":false,"tagAttached":true},"sizeCode":"L"}
+
+### SC-03 · GIFT_RETURN, remainingAmount 250000, giftReturnRequired true
+POST {{base}}/C305/return?memberId=1003&requestedAt={{at}}
+Content-Type: application/json
+
+{"items":[{"lineNo":2,"quantity":1,"worn":false,"tagAttached":true}],"giftLost":false}
+
+### SC-04 · SPLIT_PICKUP, pickupGroups [[1,2],[3]]
+POST {{base}}/D406/pickup?memberId=1004&requestedAt={{at}}
+Content-Type: application/json
+
+{
+  "items": [
+    {"lineNo":1,"quantity":1,"worn":false,"tagAttached":true},
+    {"lineNo":2,"quantity":1,"worn":false,"tagAttached":true},
+    {"lineNo":3,"quantity":1,"worn":false,"tagAttached":true}
+  ]
+}
+
+### SC-05 · EVIDENCE_REQUIRED, missingEvidence 4개
+POST {{base}}/E507/defect?memberId=1005&requestedAt={{at}}
+Content-Type: application/json
+
+{"lineNo":1,"symptoms":["ZIPPER","SEAM"],"evidence":[]}
+
+### 교환 기한 경과 · 한국 시간 12월 19일 00시, PERIOD_EXPIRED
+POST {{base}}/A123/exchange?memberId=1001&requestedAt=2026-12-18T15:00:00Z
+Content-Type: application/json
+
+{"item":{"lineNo":1,"quantity":1,"worn":false,"tagAttached":true},"sizeCode":"L"}
+
+### 택 정보 누락 · TAG_REQUIRED
+POST {{base}}/A123/exchange?memberId=1001&requestedAt={{at}}
+Content-Type: application/json
+
+{"item":{"lineNo":1,"quantity":1,"worn":false},"sizeCode":"L"}

@@ -3,6 +3,11 @@ spring:
     name: commerce-agent-server
   profiles:
     default: local
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    clean-disabled: true
   ai:
     openai:
       api-key: ${OPENAI_API_KEY:}
@@ -14,6 +19,15 @@ policy:
 
 server:
   port: 8080
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "!test"
+  jpa:
+    hibernate:
+      ddl-auto: validate
 
 ---
 spring:
@@ -31,3 +45,11 @@ policy:
     enabled: true
     role: publisher
     ttl: 24h
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  flyway:
+    enabled: false
