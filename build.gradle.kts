@@ -29,6 +29,10 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
+    implementation("org.apache.pdfbox:pdfbox:3.0.8")
+    implementation("com.github.ben-manes.caffeine:caffeine")
+    implementation("org.springframework.data:spring-data-redis")
+    implementation("io.lettuce:lettuce-core")
     implementation("org.springframework.ai:spring-ai-starter-vector-store-pgvector")
     implementation("tools.jackson.module:jackson-module-kotlin")
     runtimeOnly("org.postgresql:postgresql")
@@ -55,7 +59,25 @@ kotlin {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    inputs.files(fileTree("docs") { include("**/*.pdf") })
 }
+
+fun registerPolicyPreview(taskName: String, entryPoint: String, summary: String) = tasks.register<JavaExec>(taskName) {
+    group = "verification"
+    description = summary
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("ai.jhm.commerceagentserver.policy.reader.$entryPoint")
+    javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+}
+
+tasks.named<JavaExec>("bootTestRun") {
+    mainClass.set("ai.jhm.commerceagentserver.CommerceAgentServerApplicationKt")
+    systemProperty("spring.profiles.active", "test")
+    systemProperty("server.address", "127.0.0.1")
+}
+
+registerPolicyPreview("readPolicies", "PolicyPreviewKt", "Print policy PDF text by page")
+registerPolicyPreview("chunkPolicies", "ChunkPreviewKt", "Export policy clauses to build/policies/chunks.json")
 
 // KtLint must use its own Kotlin compiler instead of Spring Boot's managed version.
 configurations.matching { it.name.startsWith("ktlint") }.configureEach {

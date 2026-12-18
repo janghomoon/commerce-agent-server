@@ -9,6 +9,9 @@ spring:
     vectorstore:
       type: none
 
+policy:
+  refresh-delay: 60s
+
 server:
   port: 8080
 
@@ -22,3 +25,9 @@ spring:
     url: jdbc:postgresql://localhost:5432/commerce_agent
     username: commerce
     password: ${POSTGRES_PASSWORD}
+
+policy:
+  redis:
+    enabled: true
+    role: publisher
+    ttl: 24h
