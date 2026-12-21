@@ -1,5 +1,6 @@
 package ai.jhm.commerceagentserver.controller
 
+import ai.jhm.commerceagentserver.usage.ModelTimeoutException
 import org.springframework.beans.TypeMismatchException
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.http.HttpHeaders
@@ -28,6 +29,10 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
     fun conflict(ex: Exception, request: WebRequest): ResponseEntity<Any>? =
         handleExceptionInternal(ex, null, HttpHeaders(), HttpStatus.CONFLICT, request)
 
+    @ExceptionHandler(ModelTimeoutException::class)
+    fun modelTimeout(ex: ModelTimeoutException, request: WebRequest): ResponseEntity<Any>? =
+        handleExceptionInternal(ex, null, HttpHeaders(), HttpStatus.GATEWAY_TIMEOUT, request)
+
     @ExceptionHandler(Exception::class)
     fun unexpected(ex: Exception, request: WebRequest): ResponseEntity<Any>? =
         handleExceptionInternal(ex, null, HttpHeaders(), HttpStatus.INTERNAL_SERVER_ERROR, request)
@@ -40,7 +45,9 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
         request: WebRequest,
     ): ResponseEntity<Any>? {
         val status = statusCode.value()
-        if (statusCode.is5xxServerError) {
+        if (status == 504) {
+            logger.warn("HTTP 504 모델 응답 시간 초과")
+        } else if (statusCode.is5xxServerError) {
             logger.error("HTTP $status 처리 실패", ex)
         }
         val error = when (status) {
@@ -49,8 +56,10 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
             405 -> ApiError(status, "METHOD_NOT_ALLOWED", "지원하지 않는 HTTP 메서드입니다.")
             409 -> ApiError(status, "CONFLICT", "동시에 처리된 요청이 있습니다. 다시 시도하세요.")
             415 -> ApiError(status, "UNSUPPORTED_MEDIA_TYPE", "지원하지 않는 요청 형식입니다.")
+            429 -> ApiError(status, "RATE_LIMIT_EXCEEDED", "잠시 후 다시 요청해 주세요.")
             500 -> ApiError(status, "INTERNAL_SERVER_ERROR", "요청 처리 중 오류가 발생했습니다.")
             503 -> ApiError(status, "SERVICE_UNAVAILABLE", "상담 서비스를 일시적으로 사용할 수 없습니다.")
+            504 -> ApiError(status, "MODEL_TIMEOUT", "모델 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.")
             else -> ApiError(status, "HTTP_$status", "요청을 처리할 수 없습니다.")
         }
         return super.handleExceptionInternal(ex, error, headers, statusCode, request)

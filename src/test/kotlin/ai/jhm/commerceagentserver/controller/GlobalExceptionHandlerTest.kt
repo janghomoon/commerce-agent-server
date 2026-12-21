@@ -1,5 +1,6 @@
 package ai.jhm.commerceagentserver.controller
 
+import ai.jhm.commerceagentserver.usage.ModelTimeoutException
 import jakarta.validation.Valid
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
@@ -20,6 +21,9 @@ class GlobalExceptionHandlerTest {
     class ExampleController {
         @PostMapping("/validate")
         fun validate(@Valid @RequestBody input: PolicySearchRequest) = input
+
+        @GetMapping("/timeout")
+        fun timeout(): String = throw ModelTimeoutException(java.net.SocketTimeoutException("internal-only"))
 
         @GetMapping("/fail")
         fun fail(): String = error("internal-only")
@@ -50,6 +54,14 @@ class GlobalExceptionHandlerTest {
         val wrongMethod = mvc.perform(get("/validate")).andReturn().response
         assertEquals(405, wrongMethod.status)
         assertTrue(wrongMethod.getHeader("Allow").orEmpty().contains("POST"))
+    }
+
+    @Test
+    fun returnsModelTimeoutWithoutProviderDetails() {
+        val response = mvc.perform(get("/timeout")).andReturn().response
+        assertEquals(504, response.status)
+        assertEquals("MODEL_TIMEOUT", mapper.readTree(response.contentAsByteArray)["code"].asString())
+        assertFalse(response.contentAsString.contains("internal-only"))
     }
 
     @Test

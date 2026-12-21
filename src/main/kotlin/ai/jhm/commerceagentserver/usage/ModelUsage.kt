@@ -8,6 +8,23 @@ import org.springframework.ai.document.Document
 import org.springframework.ai.embedding.EmbeddingModel
 import org.springframework.ai.embedding.EmbeddingRequest
 import org.springframework.ai.embedding.EmbeddingResponse
+import java.io.InterruptedIOException
+import java.net.SocketTimeoutException
+import java.net.http.HttpTimeoutException
+import java.util.concurrent.TimeoutException
+
+class ModelTimeoutException(cause: Throwable) : RuntimeException("모델 응답 시간 초과", cause)
+
+private inline fun <T> modelCall(block: () -> T): T = try {
+    block()
+} catch (ex: RuntimeException) {
+    val timedOut = generateSequence<Throwable>(ex) { it.cause }.any {
+        it is SocketTimeoutException || it is HttpTimeoutException || it is TimeoutException ||
+            (it is InterruptedIOException && it.message == "timeout")
+    }
+    if (timedOut) throw ModelTimeoutException(ex)
+    throw ex
+}
 
 // 동기식 ChatClient.call() 경로에만 적용한다. 독립 실행되는 정책 색인과 검색은 집계하지 않는다.
 internal object ModelUsage {
@@ -27,11 +44,11 @@ internal object ModelUsage {
     fun chat(delegate: ChatModel, name: String): ChatModel = object : ChatModel by delegate {
         override fun getOptions() = delegate.options
         override fun call(prompt: Prompt): ChatResponse {
-            val turn = current.get() ?: return delegate.call(prompt)
+            val turn = current.get() ?: return modelCall { delegate.call(prompt) }
             turn.chatModel = name
             turn.chatCalls++
             val response = try {
-                delegate.call(prompt)
+                modelCall { delegate.call(prompt) }
             } catch (ex: RuntimeException) {
                 turn.inputTokens = null
                 turn.cachedTokens = null
@@ -55,11 +72,11 @@ internal object ModelUsage {
         override fun getEmbeddingContent(document: Document) = delegate.getEmbeddingContent(document)
 
         override fun call(request: EmbeddingRequest): EmbeddingResponse {
-            val turn = current.get() ?: return delegate.call(request)
+            val turn = current.get() ?: return modelCall { delegate.call(request) }
             turn.embeddingModel = name
             turn.embeddingCalls++
             val response = try {
-                delegate.call(request)
+                modelCall { delegate.call(request) }
             } catch (ex: RuntimeException) {
                 turn.embeddingTokens = null
                 throw ex

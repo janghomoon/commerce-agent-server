@@ -4,6 +4,8 @@ import ai.jhm.commerceagentserver.policy.cache.PolicyCacheService
 import ai.jhm.commerceagentserver.policy.cache.PolicyQuery
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
+import org.springframework.ai.vectorstore.SearchRequest
+import org.springframework.ai.vectorstore.VectorStore
 import org.springframework.ai.vectorstore.pgvector.PgVectorStore
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -20,13 +22,27 @@ import kotlin.test.assertTrue
 @Transactional
 class PolicySearchTest @Autowired constructor(
     cache: PolicyCacheService,
-    jdbc: JdbcTemplate,
+    private val jdbc: JdbcTemplate,
 ) {
     private var chunks = cache.allChunks()
     private val store = PgVectorStore.builder(jdbc, MockEmbeddingModel())
         .vectorTableName("policy_vector").dimensions(1536).build()
     private val search = PolicySearch({ chunks }, jdbc, store, "test-mock")
     private val scope = PolicyQuery(brand = "ALL", campaign = "ALL", asOf = LocalDate.of(2026, 12, 18))
+
+    @Test
+    fun masksQuestionBeforeVectorSearch() {
+        var query = ""
+        val recordingStore = object : VectorStore by store {
+            override fun similaritySearch(request: SearchRequest): List<org.springframework.ai.document.Document> {
+                query = request.query
+                return emptyList()
+            }
+        }
+        val service = PolicySearch({ chunks }, jdbc, recordingStore, "test-mock")
+        service.search("A123 교환 정책 demo@example.org 010-1234-5678", scope, 3)
+        assertEquals("[주문번호] 교환 정책 [비공개] [비공개]", query)
+    }
 
     @Test
     fun replacesOnlyChangedTextAndRemovesMissingClauses() {

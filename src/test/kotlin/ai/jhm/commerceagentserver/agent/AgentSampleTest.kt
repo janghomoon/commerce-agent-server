@@ -1,5 +1,6 @@
 package ai.jhm.commerceagentserver.agent
 
+import ai.jhm.commerceagentserver.domain.agent.AgentMessageRepository
 import ai.jhm.commerceagentserver.domain.agent.AgentTurnUsageRepository
 import ai.jhm.commerceagentserver.policy.search.PolicySearch
 import ai.jhm.commerceagentserver.usage.ModelUsage
@@ -34,11 +35,12 @@ import org.springframework.ai.chat.model.ChatResponse as ModelResponse
     properties = [
         "agent.mode=mock", "policy.search.mode=mock", "policy.redis.enabled=false",
         "agent.fixed-at=2026-12-18T05:00:00Z", "spring.flyway.enabled=false",
-        "agent.demo-member-id=1001", "server.address=127.0.0.1",
+        "agent.demo-member-id=1001", "agent.requests-per-minute=6", "server.address=127.0.0.1",
     ],
 )
 class AgentSampleTest @Autowired constructor(
     private val agent: AgentService,
+    private val messages: AgentMessageRepository,
     private val usage: AgentTurnUsageRepository,
     private val store: ConversationStore,
     private val workflow: CommerceWorkflow,
@@ -46,6 +48,62 @@ class AgentSampleTest @Autowired constructor(
     private val mapper: JsonMapper,
     @LocalServerPort private val port: Int,
 ) {
+    @Test
+    @Transactional
+    fun timeoutRecordsFailureAndPreservesPendingQuestion() {
+        val stub = object : ChatModel {
+            override fun getOptions() = ToolCallingChatOptions.builder().build()
+
+            override fun call(prompt: Prompt): ModelResponse = throw RuntimeException(java.net.SocketTimeoutException())
+        }
+        val service = AgentService(store, workflow, ChatClient.create(ModelUsage.chat(stub, "stub")), "openai", "mock", usage)
+        val id = service.chat(1001, null, "교환").sessionId
+        val error = assertFailsWith<ResponseStatusException> { service.chat(1001, id, "문의가 있어요") }
+        assertEquals(504, error.statusCode.value())
+        val turn = usage.findBySessionIdOrderById(id).last()
+        assertTrue(!turn.successful)
+        assertEquals(1, turn.chatCalls)
+        assertEquals(null, turn.inputTokens)
+        assertEquals(3, messages.findTop12BySessionIdOrderByIdDesc(id).size)
+        assertEquals("SIZE_REQUIRED", service.chat(1001, id, "A123").reasonCode)
+    }
+
+    @Test
+    @Transactional
+    fun masksPromptHistoryAndPolicyContextButKeepsOrderForServer() {
+        var sent = ""
+        val model = object : ChatModel {
+            override fun getOptions() = ToolCallingChatOptions.builder().build()
+
+            override fun call(prompt: Prompt): ModelResponse {
+                sent = prompt.userMessage.text.orEmpty()
+                return MockChatModel().call(prompt)
+            }
+        }
+        val service = AgentService(store, workflow, ChatClient.create(model), "mock", "mock", usage)
+        val reply = service.chat(1003, null, "C305 반품 정책 이름: 홍길동 010-1234-5678 demo@example.org")
+        assertEquals("ITEM_REQUIRED", reply.reasonCode)
+        val state = store.load(reply.sessionId, 1003, java.time.Instant.now()).state
+        assertEquals("C305", state.orderNo)
+        val history = messages.findTop12BySessionIdOrderByIdDesc(reply.sessionId).single { it.role == "USER" }
+        assertEquals("[주문번호] 반품 정책 [비공개] [비공개] [비공개]", sent)
+        assertEquals(sent, state.policyQuestion)
+        assertEquals(sent, history.content)
+    }
+
+    @Test
+    @Transactional
+    fun rejectsForeignOrderAcrossWorkflowsAndClearsSelection() {
+        val id = agent.chat(1001, null, "A123 주문 조회").sessionId
+        for (query in listOf("C305 주문 조회", "C305 교환", "C305 반품", "C305 합포장", "C305 불량", "C305 반품 정책", "X999 주문 조회")) {
+            val reply = agent.chat(1001, id, query)
+            assertEquals("ORDER_UNKNOWN", reply.reasonCode)
+            assertTrue(reply.sources.isEmpty())
+            assertEquals(null, store.load(id, 1001, java.time.Instant.now()).state.orderNo)
+        }
+        assertEquals("ORDER_REQUIRED", agent.chat(1001, id, "반품").reasonCode)
+    }
+
     @Test
     @Transactional
     fun acceptsGuidedRepliesWithoutCallingModels() {
@@ -164,6 +222,9 @@ class AgentSampleTest @Autowired constructor(
                     .POST(HttpRequest.BodyPublishers.ofString(json)).build()
                 val response = client.send(request, HttpResponse.BodyHandlers.ofString())
                 assertEquals(expected, response.statusCode(), response.body())
+                if (expected == 429) {
+                    assertTrue(response.headers().firstValue("Retry-After").orElseThrow().toLong() in 1L..60L)
+                }
                 return mapper.readTree(response.body())
             }
             val first = send("""{"message":"A123 교환하고 싶어요"}""")
@@ -174,8 +235,14 @@ class AgentSampleTest @Autowired constructor(
             assertEquals(5, second["result"]["availableStock"].asInt())
             val denied = send("""{"message":"C305 주문조회"}""")
             assertEquals("ORDER_UNKNOWN", denied["reasonCode"].asString())
+            val spoof = send("""{"message":"C305 주문조회","memberId":1003}""")
+            assertEquals("ORDER_UNKNOWN", spoof["reasonCode"].asString())
+            val foreign = agent.chat(1003, null, "C305 주문 조회")
+            send("""{"sessionId":"${foreign.sessionId}","message":"반품"}""", 404)
             send("""{"message":" "}""", 400)
             send("""{"message":"교환","sessionId":"00000000-0000-0000-0000-000000000000"}""", 404)
+            val limited = send("""{"message":"교환"}""", 429)
+            assertEquals("RATE_LIMIT_EXCEEDED", limited["code"].asString())
         }
     }
 }

@@ -29,8 +29,10 @@ Spring MVC에서 처리하는 오류는 HTTP 상태와 함께 `status`, `code`, 
 | 405 | `METHOD_NOT_ALLOWED` | POST 전용 경로에 GET 요청 |
 | 409 | `CONFLICT` | 동일 세션을 동시에 변경한 경우 |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | JSON 요청에 지원하지 않는 콘텐츠 유형 사용 |
+| 429 | `RATE_LIMIT_EXCEEDED` | [회원별 채팅 요청 한도](AGENT.md#호출-제한과-타임아웃) 초과. `Retry-After` 헤더로 대기 시간(초) 확인 |
 | 500 | `INTERNAL_SERVER_ERROR` | 처리하지 못한 내부 오류. 응답에서 예외 메시지와 스택 추적 제외 |
 | 503 | `SERVICE_UNAVAILABLE` | 상담 도구 호출 실패 또는 도구 미선택 |
+| 504 | `MODEL_TIMEOUT` | 채팅 또는 임베딩 모델 응답 시간 초과 |
 
 그 밖의 MVC 오류 코드는 `HTTP_상태번호` 형식입니다. 정책 검색 결과가 없으면 HTTP 200과 `[]`를 반환합니다. 유효한 상담 요청에 대한 판단 보류도 HTTP 200이며 `decision`과 `reasonCode`로 구분합니다.
 

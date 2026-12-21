@@ -30,10 +30,11 @@ class PolicySearchConfig {
         cache: PolicyCacheService,
         @Value("\${policy.search.mode}") mode: String,
         @Value("\${spring.ai.openai.api-key:}") key: String,
+        @Value("\${agent.model-timeout}") timeout: Duration,
     ): PolicySearch {
         val model = when (mode) {
             "mock" -> MockEmbeddingModel()
-            "openai" -> openAiEmbedding(key)
+            "openai" -> openAiEmbedding(key, timeout = timeout)
             else -> error("policy.search.mode must be mock or openai")
         }
         val name = if (mode == "mock") "mock-v1" else MODEL
@@ -43,11 +44,16 @@ class PolicySearchConfig {
     }
 }
 
-internal fun openAiEmbedding(key: String, baseUrl: String = "https://api.openai.com/v1"): OpenAiEmbeddingModel {
+internal fun openAiEmbedding(
+    key: String,
+    baseUrl: String = "https://api.openai.com/v1",
+    timeout: Duration = Duration.ofSeconds(20),
+): OpenAiEmbeddingModel {
+    require(timeout.isPositive) { "모델 제한 시간은 양수여야 합니다." }
     require(key.isNotBlank()) { "OpenAI 검색에는 OPENAI_API_KEY가 필요합니다." }
     val options = OpenAiEmbeddingOptions.builder()
         .baseUrl(baseUrl).apiKey(key).model(MODEL).dimensions(DIMENSIONS)
-        .timeout(Duration.ofSeconds(20)).maxRetries(0).build()
+        .timeout(timeout).maxRetries(0).build()
     return OpenAiEmbeddingModel.builder().metadataMode(MetadataMode.NONE).options(options).build()
 }
 

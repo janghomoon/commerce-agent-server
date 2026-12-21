@@ -2,6 +2,7 @@ package ai.jhm.commerceagentserver.policy.search
 
 import ai.jhm.commerceagentserver.policy.cache.PolicyQuery
 import ai.jhm.commerceagentserver.policy.reader.PolicyChunk
+import ai.jhm.commerceagentserver.privacy.ConsultationPrivacy
 import org.springframework.ai.document.Document
 import org.springframework.ai.vectorstore.SearchRequest
 import org.springframework.ai.vectorstore.VectorStore
@@ -59,7 +60,7 @@ class PolicySearch(
             .associateBy(::fingerprint)
         if (applicable.isEmpty()) return emptyList()
         val filter = FilterExpressionBuilder().`in`("fingerprint", applicable.keys.toList()).build()
-        val request = SearchRequest.builder().query(question).topK(topK).filterExpression(filter).build()
+        val request = SearchRequest.builder().query(ConsultationPrivacy.mask(question)).topK(topK).filterExpression(filter).build()
         return store.similaritySearch(request).orEmpty().mapNotNull { doc ->
             val chunk = applicable[doc.metadata["fingerprint"]] ?: return@mapNotNull null
             PolicyHit(requireNotNull(doc.score), chunk)

@@ -3,6 +3,8 @@ package ai.jhm.commerceagentserver.agent
 import ai.jhm.commerceagentserver.decision.Decision
 import ai.jhm.commerceagentserver.domain.agent.AgentTurnUsage
 import ai.jhm.commerceagentserver.domain.agent.AgentTurnUsageRepository
+import ai.jhm.commerceagentserver.privacy.ConsultationPrivacy
+import ai.jhm.commerceagentserver.usage.ModelTimeoutException
 import ai.jhm.commerceagentserver.usage.ModelUsage
 import org.slf4j.LoggerFactory
 import org.springframework.ai.chat.client.ChatClient
@@ -29,11 +31,12 @@ class AgentService(
 
     fun chat(member: Long, id: UUID?, message: String): ChatResponse {
         val conversation = store.load(id, member, Instant.now())
-        val input = ChatInput(message).guided(conversation.state)
+        val sanitized = ConsultationPrivacy.forProcessing(message)
+        val input = ChatInput(sanitized).guided(conversation.state)
         val direct = input.directIntent(conversation.state)
         val turn = AgentTurnUsage(conversation.id, if (direct == null) "MODEL" else "DIRECT", mode)
         try {
-            return ModelUsage.measure(turn) { respond(member, message, conversation, input, direct) }
+            return ModelUsage.measure(turn) { respond(member, sanitized, conversation, input, direct) }
         } finally {
             try {
                 usage.save(turn)
@@ -51,13 +54,18 @@ class AgentService(
                 throw IllegalStateException("모의 상담에서는 외부 임베딩을 사용하지 않습니다.")
             }
             next = if (input.orders.size > 1) ChatState(intent) else input.merge(previous, intent)
-            return workflow.handle(conversation.id, member, input, next)
+            val response = workflow.handle(conversation.id, member, input, next)
+            if (response.reasonCode == "ORDER_UNKNOWN" || (intent == Intent.UNKNOWN && next.orderNo != previous.orderNo)) {
+                next = ChatState(intent)
+            }
+            return response
         }
         val reply = try {
-            if (direct != null) execute(direct) else selectTool(previous, message, CommerceTools(::execute))
+            if (direct != null) execute(direct) else selectTool(previous, ConsultationPrivacy.mask(message), CommerceTools(::execute))
         } catch (ex: RuntimeException) {
             log.warn("상담 도구 호출 실패 ({})", ex.javaClass.simpleName)
-            throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
+            val timeout = generateSequence<Throwable>(ex) { it.cause }.any { it is ModelTimeoutException }
+            throw ResponseStatusException(if (timeout) HttpStatus.GATEWAY_TIMEOUT else HttpStatus.SERVICE_UNAVAILABLE)
         }
         log.debug("상담 처리 경로={} 업무={}", if (direct == null) "MODEL" else "DIRECT", reply.intent)
         val pending = reply.reasonCode.takeIf { reply.decision == Decision.NEED_MORE_INFO }

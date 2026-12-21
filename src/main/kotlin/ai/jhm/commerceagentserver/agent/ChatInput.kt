@@ -2,13 +2,14 @@ package ai.jhm.commerceagentserver.agent
 
 import ai.jhm.commerceagentserver.decision.Evidence
 import ai.jhm.commerceagentserver.decision.Symptom
+import ai.jhm.commerceagentserver.privacy.ConsultationPrivacy
 
 // 모델이 회원 번호, 착용 여부, 수량 등을 임의로 채우지 않도록 사용자 입력에서만 추출한다.
 internal class ChatInput(val text: String) {
     private val compact = text.replace(Regex("\\s+"), "")
     private fun has(pattern: String) = Regex(pattern).containsMatchIn(compact)
 
-    val orders = Regex("(?<![A-Z0-9])[A-Z][0-9]{3,}(?![A-Z0-9])").findAll(text.uppercase())
+    val orders = ConsultationPrivacy.orderNumber.findAll(text.uppercase())
         .map { it.value }.distinct().toList()
     private val lines = Regex("(?<![0-9A-Za-z])([0-9]{1,3})\\s*번(?!째)").findAll(text)
         .map { it.groupValues[1].toInt() }.distinct().toList()
@@ -134,11 +135,11 @@ internal class ChatInput(val text: String) {
         has("교환|바꾸|바꿔|바꿀|사이즈변경") -> Intent.EXCHANGE
         has("주문조회|주문내역|주문정보") -> Intent.ORDER
         previous != Intent.UNKNOWN && (
-            orders.isNotEmpty() || lines.isNotEmpty() || product != null ||
+            orders.isNotEmpty() || ConsultationPrivacy.ORDER_MARKER in text || lines.isNotEmpty() || product != null ||
                 size != null || quantity != null || worn != null || tag != null || confirmation != null ||
                 allItems || colorChange || giftLost || evidence.isNotEmpty()
             ) -> previous
-        orders.isNotEmpty() -> Intent.ORDER
+        orders.isNotEmpty() || ConsultationPrivacy.ORDER_MARKER in text -> Intent.ORDER
         else -> Intent.UNKNOWN
     }
 
@@ -160,7 +161,7 @@ internal class ChatInput(val text: String) {
             allItems = allItems || old.allItems,
             colorChange = colorChange || old.colorChange,
             policyQuestion = if (intent == Intent.POLICY) {
-                if (has("정책|규정|기준")) text else old.policyQuestion ?: text
+                ConsultationPrivacy.mask(if (has("정책|규정|기준")) text else old.policyQuestion ?: text)
             } else {
                 null
             },

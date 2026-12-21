@@ -32,13 +32,14 @@ class AgentModel {
         @Value("\${agent.mode}") mode: String,
         @Value("\${agent.chat-model}") name: String,
         @Value("\${spring.ai.openai.api-key:}") key: String,
+        @Value("\${agent.model-timeout}") timeout: Duration,
         @Value("\${policy.search.mode}") embeddings: String,
     ): ChatClient {
         val model = when (mode) {
             "mock" -> MockChatModel()
             "openai" -> {
                 require(key.isNotBlank() && embeddings == "openai") { "OpenAI 모드와 API 키를 확인하세요." }
-                openAiChat(name, key)
+                openAiChat(name, key, timeout = timeout)
             }
             else -> error("agent.mode must be mock or openai")
         }
@@ -46,10 +47,16 @@ class AgentModel {
     }
 }
 
-internal fun openAiChat(name: String, key: String, url: String = "https://api.openai.com/v1"): ChatModel {
+internal fun openAiChat(
+    name: String,
+    key: String,
+    url: String = "https://api.openai.com/v1",
+    timeout: Duration = Duration.ofSeconds(20),
+): ChatModel {
+    require(timeout.isPositive) { "모델 제한 시간은 양수여야 합니다." }
     val options = OpenAiChatOptions.builder()
         .apiKey(key).baseUrl(url).model(name).store(false)
-        .timeout(Duration.ofSeconds(20)).maxRetries(0).maxCompletionTokens(300)
+        .timeout(timeout).maxRetries(0).maxCompletionTokens(300)
         .parallelToolCalls(false).build()
     return OpenAiChatModel.builder().options(options).build()
 }

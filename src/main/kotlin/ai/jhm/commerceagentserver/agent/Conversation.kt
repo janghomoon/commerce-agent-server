@@ -9,6 +9,7 @@ import ai.jhm.commerceagentserver.domain.agent.AgentMessage
 import ai.jhm.commerceagentserver.domain.agent.AgentMessageRepository
 import ai.jhm.commerceagentserver.domain.agent.AgentSession
 import ai.jhm.commerceagentserver.domain.agent.AgentSessionRepository
+import ai.jhm.commerceagentserver.privacy.ConsultationPrivacy
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -105,9 +106,9 @@ class ConversationStore(
         sessions.saveAndFlush(row)
         messages.saveAll(
             listOf(
-                AgentMessage(id, "USER", input, now),
+                AgentMessage(id, "USER", ConsultationPrivacy.mask(input), now),
                 AgentMessage(id, "TOOL", reply.reasonCode, now, reply.intent.tool),
-                AgentMessage(id, "ASSISTANT", reply.message, now),
+                AgentMessage(id, "ASSISTANT", ConsultationPrivacy.mask(reply.message), now),
             ),
         )
     }
