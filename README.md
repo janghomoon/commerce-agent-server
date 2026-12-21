@@ -4,7 +4,7 @@
 
 > “바지만 반품하면 사은품으로 받은 모자도 보내야 하나요?”
 
-[정책 검색](#정책-검색-실습)으로 사은품 회수 조항을 찾고, [주문 C305의 반품 판정](#부분-반품을-하면-사은품도-돌려줘야-할까요)으로 반품 후 잔액과 회수 여부를 확인할 수 있습니다. 지금은 두 API를 각각 호출합니다. 대화에서 주문을 식별하고 도구를 호출해 고객 안내 초안을 생성하는 기능은 Phase 5 계획입니다.
+[정책 검색](#정책-검색-실습)으로 사은품 회수 조항을 찾고, [주문 C305의 반품 판정](#부분-반품을-하면-사은품도-돌려줘야-할까요)으로 반품 후 잔액과 회수 여부를 확인할 수 있습니다. 이제 [대화형 상담 API](docs/AGENT.md)에서도 주문번호와 상품 상태를 여러 메시지로 받아 같은 판정 서비스를 호출합니다. 기본 모드는 외부 모델을 호출하지 않습니다.
 
 [로컬 실행](docs/GETTING_STARTED.md) · [아키텍처](docs/ARCHITECTURE.md) · [DB와 ERD](docs/DATABASE.md) · [테스트 API](docs/API.md) · [IntelliJ 요청](docs/commerce.http) · [시나리오](docs/README.md) · [정책집 PDF](docs/commerce-policy-guide.pdf)
 
@@ -16,6 +16,18 @@
 | Phase 2 · 정책 처리 | PDFBox로 PDF 10개에서 조항 23개 추출, 변경 파일 재파싱, Caffeine 조회와 Redis Pub/Sub 동기화 | [조항 조회](docs/GETTING_STARTED.md#브라우저에서-청크-조회) · [두 서버 동기화](docs/GETTING_STARTED.md#로컬에서-발행과-구독-확인하기) |
 | Phase 3 · 주문 조회와 판정 | Flyway V1 업무 테이블 14개, JPA 조회, 교환·반품·합포장·불량 증빙 판정 | [기본 판정 테스트](docs/GETTING_STARTED.md#업무-판단-테스트) · [샘플 주문 실습](docs/GETTING_STARTED.md#phase-3-로컬-실습) |
 | Phase 4 · 정책 검색 | Flyway V2 검색 테이블, Spring AI와 pgvector로 조항 21개 증분 색인 및 유사도 검색 | [검색 실습](#정책-검색-실습) · [필터 검증](docs/API.md#정책-검색-테스트) |
+| Phase 5 · 대화형 상담 | Spring AI ChatClient와 업무 도구, Flyway V3 세션·메시지, [모델 호출 최소화](docs/AGENT.md#채팅-모델-호출-기준)와 추가 질문 | [채팅 실습](docs/AGENT.md) |
+| Phase 6 · 사용량 측정 | Flyway V4로 상담별 채팅·임베딩 호출 횟수, 토큰, 처리 시간과 성공 여부 기록 | [세션별 집계 SQL](docs/DATABASE.md#상담-사용량) |
+
+## 대화형 상담 실습
+
+[로컬 실습](docs/AGENT.md#로컬-실습)에 따라 8080 포트에서 서버를 시작합니다. 기본 실습 회원 1001의 A123 주문을 사용합니다.
+
+```sh
+curl -sS http://127.0.0.1:8080/api/v1/agent/chat --json '{"message":"A123 주문을 L로 교환하고 싶어요. 미착용 1개 택 부착"}'
+```
+
+샘플 기준 시각에서는 `decision=AVAILABLE`, `reasonCode=ELIGIBLE`, `result.availableStock=5`입니다. 조건이 부족하면 같은 `sessionId`로 이어서 답합니다. [두 번에 나눠 요청하기](docs/AGENT.md#교환-상담-재현)에서 확인할 수 있습니다. 현재 인증 연동 전이므로 로컬 서버의 고정 실습 회원만 지원합니다.
 
 ## 정책 검색 실습
 
@@ -27,13 +39,13 @@ JDK 21과 Docker를 준비하고 저장소 루트에서 실행합니다. 이 예
 
 ```sh
 docker compose up -d --wait
-./gradlew bootRun --args='--spring.profiles.active=local --server.address=127.0.0.1 --server.port=18086 --policy.redis.enabled=false'
+./gradlew bootRun --args='--spring.profiles.active=local --server.address=127.0.0.1 --server.port=8080 --policy.redis.enabled=false'
 ```
 
 **2. 다른 터미널에서 정책 색인**
 
 ```sh
-base=http://127.0.0.1:18086/test/policies
+base=http://127.0.0.1:8080/test/policies
 curl -sS -X POST "$base/index"
 ```
 
@@ -58,7 +70,7 @@ curl -sS "$base/search" --json '{
 
 결과 배열에서 `chunk.chunkId`가 `PR-001-2`인 항목을 찾습니다. `chunk.content`는 회수 기준, `chunk.metadata.source`와 `page`는 [PR-001.pdf](docs/policies/PR-001.pdf) 1쪽을 가리킵니다. `score`는 질문과 조항 사이의 코사인 유사도입니다. 반품 승인 확률을 뜻하지 않습니다.
 
-`CAP30`은 샘플 주문의 행사 코드입니다. 현재 테스트 API에서는 호출자가 적용일과 행사·브랜드를 지정합니다. 행사 코드를 생략하면 해당 행사 전용 조항은 제외됩니다. 향후 챗봇에서는 인증된 회원의 주문을 조회해 이 조건을 채울 계획입니다.
+`CAP30`은 샘플 주문의 행사 코드입니다. 현재 테스트 API에서는 호출자가 적용일과 행사·브랜드를 지정합니다. 행사 코드를 생략하면 해당 행사 전용 조항은 제외됩니다. 채팅의 주문별 정책 검색은 서버가 주문 상품과 프로모션을 조회해 이 조건을 채웁니다.
 
 ## 현재 구현 범위
 
@@ -76,6 +88,10 @@ flowchart TD
     V --> H["유사도 순위와 조항 식별 정보"]
     H --> S["정책 원문 · 출처 · 점수"]
     C --> S
+    CHAT["채팅 메시지 · 세션 ID"] --> AG["정형 요청 직접 처리 · 모호한 요청은 ChatClient로 도구 선택"]
+    AG <--> MEM[("상담 세션 · 메시지")]
+    AG --> Q
+    AG --> A
     A["주문번호 · 상품 · 수량 · 상태"] --> D["Kotlin 업무 판단"]
     DB[("PostgreSQL 업무 테이블")] --> J["JPA 조회 서비스"]
     J --> D
@@ -110,7 +126,7 @@ RUN_POLICY_VECTOR_TEST=true ./gradlew test --rerun --tests '*PolicySearchTest'
 - [기본 판정 테스트](docs/GETTING_STARTED.md#업무-판단-테스트)는 시나리오 30건과 추가 사례 5건을 검증합니다. 주문 HTTP 실습에는 Git에서 제외한 개인용 샘플 SQL이 필요합니다.
 - [검색 테스트](src/test/kotlin/ai/jhm/commerceagentserver/policy/search/PolicySearchTest.kt)는 모의 모델로 질문 4건의 기대 조항이 각각 상위 3개에 드는지 확인합니다. 문자 두 개씩의 출현 빈도를 사용하므로 표현이 달라지면 관련 없는 조항도 반환할 수 있습니다.
 - [OpenAI 모드](docs/GETTING_STARTED.md#openai-임베딩-선택)는 `local,openai` 프로필에서 `text-embedding-3-small`을 사용합니다. 모델별로 색인을 실행해야 하며 변경 조항과 검색 질문을 외부로 전송할 때 비용이 발생합니다. 실제 OpenAI 검색 품질은 아직 검증하지 않았습니다.
-- 테스트 API는 로컬 실습용입니다. 실제 교환 접수, 재고 예약, 환불, 고객 발송은 수행하지 않습니다. 운영자 권한과 개인정보 보호, 지연 시간과 비용 평가는 Phase 6 계획입니다.
+- 테스트 API는 로컬 실습용입니다. 실제 교환 접수, 재고 예약, 환불, 고객 발송은 수행하지 않습니다. 운영자 권한과 개인정보 보호, 운영 환경의 지연 시간과 실제 비용 평가는 Phase 6 후속 작업입니다.
 
 ## 부분 반품을 하면 사은품도 돌려줘야 할까요?
 

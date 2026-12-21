@@ -47,7 +47,8 @@ dependencies {
     implementation("org.springframework.data:spring-data-redis")
     implementation("io.lettuce:lettuce-core")
 
-    // Spring AI 임베딩 및 pgvector 정책 검색
+    // Spring AI 채팅, 업무 도구 및 정책 검색
+    implementation("org.springframework.ai:spring-ai-client-chat")
     implementation("org.springframework.ai:spring-ai-openai")
     implementation("org.springframework.ai:spring-ai-starter-vector-store-pgvector")
 

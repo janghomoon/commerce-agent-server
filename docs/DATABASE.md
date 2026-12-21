@@ -101,3 +101,39 @@ FROM policy_vector
 GROUP BY 1, 2
 ORDER BY 1;
 ```
+
+## 상담 세션과 메시지
+
+[Flyway V3](../src/main/resources/db/migration/V3__agent_conversation.sql)는 세션 한 개와 메시지 여러 개를 연결합니다. [ConversationStore](../src/main/kotlin/ai/jhm/commerceagentserver/agent/Conversation.kt)는 메시지를 다시 파싱하지 않고 저장한 업무 상태로 다음 턴을 시작합니다.
+
+| 테이블 | 역할 |
+| --- | --- |
+| `agent_session` | UUID와 회원 ID로 소유자 확인. `context` JSONB에 업무, 주문, 상품, 수량, 추가 질문 코드 등 저장. `version`으로 충돌 감지. 실제 서버 시각으로 만료 계산 |
+| `agent_message` | `session_id` FK와 메시지 순서용 ID. 사용자 원문, 도구명과 사유 코드, 안내 문안을 각각 `USER`, `TOOL`, `ASSISTANT`로 기록 |
+
+모델 응답을 기다리는 동안에는 세션 저장 트랜잭션을 열지 않습니다. 응답이 준비되면 이전 버전을 다시 확인하고 상태와 메시지를 함께 저장합니다. 중간에 다른 요청이 반영되면 HTTP 409를 반환합니다. 세션 행을 삭제하면 연관 메시지도 삭제되며, 만료만으로 자동 삭제되지는 않습니다.
+
+## 상담 사용량
+
+[Flyway V4](../src/main/resources/db/migration/V4__agent_turn_usage.sql)의 `agent_turn_usage`는 세션 검증을 통과한 상담 요청마다 한 행을 기록합니다. 첫 요청이 실패해 세션이 생성되지 않은 경우도 포함하도록 세션 외래 키를 생략했습니다. 사용자 문장과 회원 번호는 이 테이블에 저장하지 않습니다.
+
+- `DIRECT`는 Kotlin이 업무를 선택한 경우입니다. 정책 검색이면 임베딩 호출이 발생할 수 있습니다. `MODEL`은 채팅 모델로 업무를 선택하는 경로입니다.
+- 호출 수는 동기식 Spring AI 모델 호출 시도 기준입니다. 별도 색인 및 테스트 검색, 공급자 내부 재시도는 제외합니다. `mock`도 호출 횟수를 기록하며 토큰은 0입니다. 사용량을 확인하지 못한 호출은 해당 토큰을 NULL로 표시합니다. 캐시 입력은 입력 토큰에 포함됩니다.
+- 처리 시간은 업무 선택 경로가 정해진 후부터 응답 저장 또는 실패까지입니다. 사용량 저장 실패 시 경고를 남기고 상담 결과를 유지하므로 과금 명세와 차이가 날 수 있습니다.
+
+아래 쿼리는 최근 상담별 호출 횟수와 토큰, 턴 처리 시간의 95백분위수를 보여 줍니다. 누락된 토큰이 있으면 해당 합계도 NULL로 남깁니다.
+
+```sql
+SELECT session_id, mode, count(*) AS turns,
+       count(*) FILTER (WHERE NOT successful) AS failures,
+       sum(chat_calls) AS chat_calls, sum(embedding_calls) AS embedding_calls,
+       CASE WHEN count(input_tokens) = count(*) THEN sum(input_tokens) END AS input_tokens,
+       CASE WHEN count(cached_tokens) = count(*) THEN sum(cached_tokens) END AS cached_tokens,
+       CASE WHEN count(output_tokens) = count(*) THEN sum(output_tokens) END AS output_tokens,
+       CASE WHEN count(embedding_tokens) = count(*) THEN sum(embedding_tokens) END AS embedding_tokens,
+       percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms) AS p95_ms
+FROM agent_turn_usage
+GROUP BY session_id, mode
+ORDER BY max(created_at) DESC
+LIMIT 20;
+```

@@ -1,5 +1,7 @@
 package ai.jhm.commerceagentserver.policy.search
 
+import ai.jhm.commerceagentserver.domain.agent.AgentTurnUsage
+import ai.jhm.commerceagentserver.usage.ModelUsage
 import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.Test
 import tools.jackson.databind.json.JsonMapper
@@ -32,7 +34,12 @@ class PolicyEmbeddingTest {
         server.start()
         try {
             val model = openAiEmbedding("test-only", "http://127.0.0.1:${server.address.port}/v1")
-            assertEquals(1536, model.embed("교환 기한").size)
+            val turn = AgentTurnUsage(java.util.UUID.randomUUID(), "DIRECT", "openai")
+            ModelUsage.measure(turn) {
+                assertEquals(1536, ModelUsage.embedding(model, "test").embed("교환 기한").size)
+            }
+            assertEquals(1, turn.embeddingCalls)
+            assertEquals(5L, turn.embeddingTokens)
             val request = JsonMapper.builder().build().readTree(body)
             assertEquals("text-embedding-3-small", request["model"].asString())
             assertEquals(1536, request["dimensions"].asInt())

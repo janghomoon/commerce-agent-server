@@ -1,6 +1,8 @@
-# 주문·상담 판단과 정책 검색 테스트 API
+# 대화형 상담과 주문·정책 테스트 API
 
 [프로젝트 소개](../README.md) · [실행 환경](GETTING_STARTED.md) · [IntelliJ 요청 모음](commerce.http) · [판정 기준](ARCHITECTURE.md#상담-판단)
+
+[Phase 5 채팅 API](AGENT.md)는 `POST /api/v1/agent/chat`으로 `message`와 선택적 `sessionId`를 받습니다. 채팅 예시는 8080 포트를 사용합니다.
 
 [정책 검색 테스트](#정책-검색-테스트)는 샘플 주문 없이 실행할 수 있습니다.
 
@@ -25,14 +27,16 @@ Spring MVC에서 처리하는 오류는 HTTP 상태와 함께 `status`, `code`, 
 | 400 | `INVALID_BODY` | JSON 구문 오류, 읽을 수 없는 본문 또는 잘못된 열거형 |
 | 404 | `NOT_FOUND` | 주문 상세 조회 실패, 존재하지 않는 조항 |
 | 405 | `METHOD_NOT_ALLOWED` | POST 전용 경로에 GET 요청 |
+| 409 | `CONFLICT` | 동일 세션을 동시에 변경한 경우 |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | JSON 요청에 지원하지 않는 콘텐츠 유형 사용 |
 | 500 | `INTERNAL_SERVER_ERROR` | 처리하지 못한 내부 오류. 응답에서 예외 메시지와 스택 추적 제외 |
+| 503 | `SERVICE_UNAVAILABLE` | 상담 도구 호출 실패 또는 도구 미선택 |
 
 그 밖의 MVC 오류 코드는 `HTTP_상태번호` 형식입니다. 정책 검색 결과가 없으면 HTTP 200과 `[]`를 반환합니다. 유효한 상담 요청에 대한 판단 보류도 HTTP 200이며 `decision`과 `reasonCode`로 구분합니다.
 
 ## 실행
 
-처음이라면 [Phase 3 로컬 실습](GETTING_STARTED.md#phase-3-로컬-실습)에서 PostgreSQL, Flyway 스키마, 샘플 주문을 준비합니다. 18086에서 서버가 이미 실행 중이고 [A123 주문](http://127.0.0.1:18086/test/orders/A123?memberId=1001)이 조회되면 바로 요청을 보낼 수 있습니다. 기본 포트 8080에서 같은 데이터를 사용하는 경우 예제의 포트만 변경하세요.
+처음이라면 [Phase 3 로컬 실습](GETTING_STARTED.md#phase-3-로컬-실습)에서 PostgreSQL, Flyway 스키마, 샘플 주문을 준비합니다. 8080에서 서버가 이미 실행 중이고 [A123 주문](http://127.0.0.1:8080/test/orders/A123?memberId=1001)이 조회되면 바로 요청을 보낼 수 있습니다.
 
 ## 요청과 응답
 
@@ -47,7 +51,7 @@ IntelliJ에서 [commerce.http](commerce.http)를 열고 각 요청 옆 실행 �
 | `POST /test/orders/{orderNo}/defect` | E507 | `EVIDENCE_REQUIRED`, 부족한 증빙 4개 |
 
 ```sh
-base='http://127.0.0.1:18086/test/orders'
+base='http://127.0.0.1:8080/test/orders'
 at='2026-12-18T05:00:00Z'
 
 curl -sS "$base/A123?memberId=1001"
@@ -93,7 +97,7 @@ RUN_SAMPLE_QUERY_TEST=true ./gradlew test --rerun --tests '*SampleOrderHttpTest'
 [Phase 4 로컬 서버](GETTING_STARTED.md#phase-4-정책-검색)를 실행합니다. `local` 프로필에서만 검색 API가 열리며 `test` 프로필로 실행하는 H2 서버에서는 사용할 수 없습니다. 아래 예시는 `mock` 기준입니다. `local,openai`로 실행하면 색인과 검색에서 유료 호출이 발생할 수 있습니다.
 
 ```sh
-base=http://127.0.0.1:18086/test/policies
+base=http://127.0.0.1:8080/test/policies
 curl -sS -X POST "$base/index"
 curl -sS "$base/search" --json '{"question":"최초 1회 허용","asOf":"2026-12-18","brand":"GOLF_A","campaign":"WINTER26","documentId":"EX-003","topK":1}'
 ```

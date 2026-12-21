@@ -1,6 +1,7 @@
 package ai.jhm.commerceagentserver.policy.search
 
 import ai.jhm.commerceagentserver.policy.cache.PolicyCacheService
+import ai.jhm.commerceagentserver.usage.ModelUsage
 import org.springframework.ai.document.Document
 import org.springframework.ai.document.MetadataMode
 import org.springframework.ai.embedding.Embedding
@@ -35,9 +36,10 @@ class PolicySearchConfig {
             "openai" -> openAiEmbedding(key)
             else -> error("policy.search.mode must be mock or openai")
         }
-        val store = PgVectorStore.builder(jdbc, model)
+        val name = if (mode == "mock") "mock-v1" else MODEL
+        val store = PgVectorStore.builder(jdbc, ModelUsage.embedding(model, name))
             .vectorTableName("policy_vector").dimensions(DIMENSIONS).initializeSchema(false).build()
-        return PolicySearch(cache::allChunks, jdbc, store, if (mode == "mock") "mock-v1" else MODEL)
+        return PolicySearch(cache::allChunks, jdbc, store, name)
     }
 }
 

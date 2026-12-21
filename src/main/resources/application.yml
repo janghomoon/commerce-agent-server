@@ -38,6 +38,12 @@ spring:
     username: commerce
     password: ${POSTGRES_PASSWORD}
 
+agent:
+  mode: mock
+  # 단일 회원 로컬 실습용. 클라이언트 요청에서 회원 번호를 받지 않는다.
+  demo-member-id: 1001
+  chat-model: gpt-4.1-mini
+
 policy:
   search:
     mode: mock

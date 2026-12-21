@@ -2,31 +2,32 @@
 
 [프로젝트 소개](../README.md) · [캐시 동작](ARCHITECTURE.md) · [DB 설계와 ERD](DATABASE.md) · [주문·상담 API 실습](API.md)
 
-JDK 21을 사용하고 모든 명령은 저장소 루트에서 실행합니다. OpenAI API 키는 실제 OpenAI 임베딩을 선택할 때만 필요합니다.
+JDK 21을 사용하고 모든 명령은 저장소 루트에서 실행합니다. OpenAI API 키는 실제 OpenAI 임베딩 또는 채팅을 선택할 때만 필요합니다.
 
 | 확인할 내용 | 준비물 |
 | --- | --- |
 | [청크 조회 API](#브라우저에서-청크-조회) | JDK 21과 내장 H2 |
 | [PDF 읽기와 JSON 내보내기](#정책-pdf-읽기) | JDK 21 |
+| [Phase 5 대화형 상담](AGENT.md) | JDK 21, Docker, 주문 판정은 개인용 샘플 SQL 필요 |
 | [Phase 4 정책 검색](#phase-4-정책-검색) | JDK 21, Docker, 로컬 PostgreSQL 비밀번호 |
 | [Flyway와 pgvector](#postgresql로-서버-실행) | JDK 21, Docker |
 | [두 서버의 캐시 동기화](#로컬에서-발행과-구독-확인하기) | JDK 21, 로컬 Redis, redis-cli |
 
 ## Phase 3 로컬 실습
 
-[주문·상담 API](API.md)의 예제 포트는 **18086**입니다. 기본 포트 8080에서 H2로 실행하는 `bootTestRun`에는 샘플 주문이 없습니다. 개인용 SQL이 없으면 [기본 판정 테스트](#업무-판단-테스트)부터 실행하세요.
+[주문·상담 API](API.md)의 예제 포트는 **8080**입니다. 같은 포트에서 H2로 실행하는 `bootTestRun`에는 샘플 주문이 없습니다. 개인용 SQL이 없으면 [기본 판정 테스트](#업무-판단-테스트)부터 실행하세요.
 
 ### 이미 서버가 실행 중인 경우
 
-[서버 상태](http://127.0.0.1:18086/actuator/health)가 `UP`이고 [A123 주문](http://127.0.0.1:18086/test/orders/A123?memberId=1001)에 `JK01-NAVY-M`이 보이면 DB 준비를 건너뜁니다. [IntelliJ 요청 모음](commerce.http)의 각 요청 옆 실행 버튼을 누르거나 [curl 예시](API.md#요청과-응답)를 사용하세요.
+[서버 상태](http://127.0.0.1:8080/actuator/health)가 `UP`이고 [A123 주문](http://127.0.0.1:8080/test/orders/A123?memberId=1001)에 `JK01-NAVY-M`이 보이면 DB 준비를 건너뜁니다. [IntelliJ 요청 모음](commerce.http)의 각 요청 옆 실행 버튼을 누르거나 [curl 예시](API.md#요청과-응답)를 사용하세요.
 
 ### 처음 실행하는 경우
 
 1. [데이터베이스 준비](#1-데이터베이스-준비)에 따라 `.env`와 PostgreSQL을 준비합니다. 개인용 SQL은 `local/sample-data.sql`에 둡니다. 두 파일은 Git에서 제외됩니다.
-2. 첫 번째 터미널에서 아래 명령으로 서버를 시작합니다. Flyway가 V1과 V2를 적용한 뒤 Hibernate가 스키마를 검증합니다. Redis 없이 로컬 PDF를 읽습니다.
+2. 첫 번째 터미널에서 아래 명령으로 서버를 시작합니다. Flyway가 V1부터 V4까지 순서대로 적용한 뒤 Hibernate가 스키마를 검증합니다. Redis 없이 로컬 PDF를 읽습니다.
 
 ```sh
-./gradlew bootRun --args='--spring.profiles.active=local --server.address=127.0.0.1 --server.port=18086 --policy.redis.enabled=false'
+./gradlew bootRun --args='--spring.profiles.active=local --server.address=127.0.0.1 --server.port=8080 --policy.redis.enabled=false'
 ```
 
 3. 서버 기동 후 다른 터미널을 열고 **샘플이 없는 로컬 DB에만** 아래 명령을 실행합니다. 주문번호 A123, B204, C305, D406, E507과 상품 행 8개가 준비됩니다.
@@ -39,7 +40,7 @@ docker exec -i commerce-agent-postgres psql -X -v ON_ERROR_STOP=1 -U commerce -d
 
 ### 조회부터 HTTP까지 한 번에 검증
 
-샘플 적재 후 PostgreSQL만 실행 중이면 됩니다. 테스트가 임시 포트를 사용하므로 18086 서버를 유지해도 됩니다.
+샘플 적재 후 PostgreSQL만 실행 중이면 됩니다. 테스트가 임시 포트를 사용하므로 8080 서버를 유지해도 됩니다.
 
 ```sh
 RUN_SAMPLE_QUERY_TEST=true ./gradlew test --rerun --tests '*SampleQueryTest' --tests '*SampleDecisionTest' --tests '*SampleOrderHttpTest'
@@ -162,9 +163,9 @@ curl -i http://localhost:8080/test
 
 [V1 초기 스키마](../src/main/resources/db/migration/V1__init_schema.sql)는 업무 테이블 14개와 조회용 B-tree 인덱스 10개를 `IF NOT EXISTS`로 생성하고 테이블, 컬럼, 외래 키에 설명을 등록합니다. 같은 이름의 테이블과 인덱스는 유지합니다. 기존 테이블은 V1에서 참조하는 컬럼과 제약조건을 갖춰야 합니다.
 
-Flyway 이력이 없는 빈 DB에서는 첫 기동 시 V1과 V2가 실행됩니다. 이미 다른 테이블이 있는 DB는 스키마와 적용 이력을 먼저 확인해야 합니다. V1 적용 후 테이블이 누락된 경우에는 재기동으로 복구되지 않습니다.
+Flyway 이력이 없는 빈 DB에서는 첫 기동 시 V1부터 V4까지 순서대로 실행됩니다. 이미 다른 테이블이 있는 DB는 스키마와 적용 이력을 먼저 확인해야 합니다. V1 적용 후 테이블이 누락된 경우에는 재기동으로 복구되지 않습니다.
 
-아래 명령으로 각 버전의 `success`가 `t`인지 확인합니다. 테이블 목록에는 업무 테이블 14개, [벡터 테이블](DATABASE.md#정책-벡터-테이블) `policy_vector`와 `flyway_schema_history`가 표시됩니다.
+아래 명령으로 각 버전의 `success`가 `t`인지 확인합니다. 테이블 목록에는 업무 테이블 14개, [벡터 테이블](DATABASE.md#정책-벡터-테이블) `policy_vector`, [상담 테이블 2개](DATABASE.md#상담-세션과-메시지), [사용량 테이블](DATABASE.md#상담-사용량)과 `flyway_schema_history`가 표시됩니다.
 
 ```sh
 docker exec commerce-agent-postgres psql -U commerce -d commerce_agent \
@@ -172,7 +173,7 @@ docker exec commerce-agent-postgres psql -U commerce -d commerce_agent \
   -c '\dt public.*'
 ```
 
-모든 업무 테이블의 `id`는 PostgreSQL이 자동 생성하므로 INSERT 시 생략합니다. 적용한 파일은 유지하고 다음 변경은 `V3__설명.sql` 형식의 새 파일로 추가합니다. Hibernate는 스키마 검증만 수행하며 H2 기반 `test` 프로필에서는 Flyway를 비활성화합니다.
+모든 업무 테이블의 `id`는 PostgreSQL이 자동 생성하므로 INSERT 시 생략합니다. 적용한 파일은 유지하고 다음 변경은 `V5__설명.sql` 형식의 새 파일로 추가합니다. Hibernate는 스키마 검증만 수행하며 H2 기반 `test` 프로필에서는 Flyway를 비활성화합니다.
 
 ### 4. pgvector 확인
 
@@ -212,13 +213,13 @@ JDK 21, Docker, 프로젝트 루트의 `.env`에 설정한 `POSTGRES_PASSWORD`�
 
 ```sh
 docker compose up -d --wait
-./gradlew bootRun --args='--spring.profiles.active=local --server.address=127.0.0.1 --server.port=18086 --policy.redis.enabled=false'
+./gradlew bootRun --args='--spring.profiles.active=local --server.address=127.0.0.1 --server.port=8080 --policy.redis.enabled=false'
 ```
 
 다른 터미널에서 아래 요청을 순서대로 실행합니다. [IntelliJ HTTP 요청](commerce.http)에서도 실행할 수 있습니다.
 
 ```sh
-base=http://127.0.0.1:18086/test/policies
+base=http://127.0.0.1:8080/test/policies
 curl -sS -X POST "$base/index"
 curl -sS "$base/search" --json '{"question":"부분 반품 후 남은 금액이 얼마면 볼캡을 회수하나요?","asOf":"2026-12-18","campaign":"CAP30","topK":3}'
 ```

@@ -1,6 +1,7 @@
 package ai.jhm.commerceagentserver.controller
 
 import org.springframework.beans.TypeMismatchException
+import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
@@ -23,6 +24,10 @@ data class ApiError(
 
 @RestControllerAdvice
 class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
+    @ExceptionHandler(OptimisticLockingFailureException::class)
+    fun conflict(ex: Exception, request: WebRequest): ResponseEntity<Any>? =
+        handleExceptionInternal(ex, null, HttpHeaders(), HttpStatus.CONFLICT, request)
+
     @ExceptionHandler(Exception::class)
     fun unexpected(ex: Exception, request: WebRequest): ResponseEntity<Any>? =
         handleExceptionInternal(ex, null, HttpHeaders(), HttpStatus.INTERNAL_SERVER_ERROR, request)
@@ -42,8 +47,10 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
             400 -> badRequest(ex)
             404 -> ApiError(status, "NOT_FOUND", "요청한 정보를 찾을 수 없습니다.")
             405 -> ApiError(status, "METHOD_NOT_ALLOWED", "지원하지 않는 HTTP 메서드입니다.")
+            409 -> ApiError(status, "CONFLICT", "동시에 처리된 요청이 있습니다. 다시 시도하세요.")
             415 -> ApiError(status, "UNSUPPORTED_MEDIA_TYPE", "지원하지 않는 요청 형식입니다.")
             500 -> ApiError(status, "INTERNAL_SERVER_ERROR", "요청 처리 중 오류가 발생했습니다.")
+            503 -> ApiError(status, "SERVICE_UNAVAILABLE", "상담 서비스를 일시적으로 사용할 수 없습니다.")
             else -> ApiError(status, "HTTP_$status", "요청을 처리할 수 없습니다.")
         }
         return super.handleExceptionInternal(ex, error, headers, statusCode, request)
