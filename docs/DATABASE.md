@@ -81,3 +81,23 @@ docker exec commerce-agent-postgres psql -U commerce -d commerce_agent -c '\d+ p
 - 주문번호와 회원 ID가 일치하지 않으면 주문·클레임·행사 조회가 모두 `null`을 반환합니다. 유효한 주문에 이력이 없으면 해당 목록이 비어 있습니다.
 - 등록되지 않은 SKU는 단건 조회에서 `null`, 일괄 조회에서 키 누락으로 표시합니다. 등록된 옵션에 재고 행이 없으면 `availableQuantity`는 `null`입니다. 재고가 전량 예약된 경우에는 `0`입니다.
 - 정책의 기준일 선택, 반품 가능 금액이나 교환 가능 여부 판정은 조회 서비스에서 수행하지 않습니다.
+
+## 정책 벡터 테이블
+
+[Flyway V2](../src/main/resources/db/migration/V2__policy_vector.sql)가 생성하는 `policy_vector`는 V1 업무 ERD와 별개입니다. Spring AI `PgVectorStore`가 벡터 저장·삭제·검색을 담당합니다. 소규모 정책집을 대상으로 근사 검색 인덱스 없이 코사인 거리를 계산합니다.
+
+| 컬럼 | 타입 | 저장하는 값 |
+| --- | --- | --- |
+| `id` | UUID, PK | 모델과 조항 내용으로 결정되는 벡터 ID |
+| `content` | TEXT | 문서 제목, 조항 제목, 본문 |
+| `metadata` | JSONB | 모델명 `model`, 변경 감지 해시 `fingerprint`, 버전이 포함된 조항 키 `key` |
+| `embedding` | vector(1536) | 검색용 임베딩 |
+
+[색인](GETTING_STARTED.md#phase-4-정책-검색) 후 모델별 저장 건수와 차원을 확인합니다. 기본 문서로 `mock-v1`만 색인했다면 21건, 1,536차원입니다. 다른 모델의 행은 별도로 유지됩니다.
+
+```sql
+SELECT metadata->>'model' AS model, vector_dims(embedding) AS dimensions, count(*) AS chunks
+FROM policy_vector
+GROUP BY 1, 2
+ORDER BY 1;
+```

@@ -2,12 +2,13 @@
 
 [프로젝트 소개](../README.md) · [캐시 동작](ARCHITECTURE.md) · [DB 설계와 ERD](DATABASE.md) · [주문·상담 API 실습](API.md)
 
-JDK 21을 사용하고 모든 명령은 저장소 루트에서 실행합니다. 아래 실습에는 OpenAI API 키가 필요 없습니다.
+JDK 21을 사용하고 모든 명령은 저장소 루트에서 실행합니다. OpenAI API 키는 실제 OpenAI 임베딩을 선택할 때만 필요합니다.
 
 | 확인할 내용 | 준비물 |
 | --- | --- |
 | [청크 조회 API](#브라우저에서-청크-조회) | JDK 21과 내장 H2 |
 | [PDF 읽기와 JSON 내보내기](#정책-pdf-읽기) | JDK 21 |
+| [Phase 4 정책 검색](#phase-4-정책-검색) | JDK 21, Docker, 로컬 PostgreSQL 비밀번호 |
 | [Flyway와 pgvector](#postgresql로-서버-실행) | JDK 21, Docker |
 | [두 서버의 캐시 동기화](#로컬에서-발행과-구독-확인하기) | JDK 21, 로컬 Redis, redis-cli |
 
@@ -22,7 +23,7 @@ JDK 21을 사용하고 모든 명령은 저장소 루트에서 실행합니다. 
 ### 처음 실행하는 경우
 
 1. [데이터베이스 준비](#1-데이터베이스-준비)에 따라 `.env`와 PostgreSQL을 준비합니다. 개인용 SQL은 `local/sample-data.sql`에 둡니다. 두 파일은 Git에서 제외됩니다.
-2. 첫 번째 터미널에서 아래 명령으로 서버를 시작합니다. Flyway가 V1을 적용한 뒤 Hibernate가 스키마를 검증합니다. Redis 없이 로컬 PDF를 읽습니다.
+2. 첫 번째 터미널에서 아래 명령으로 서버를 시작합니다. Flyway가 V1과 V2를 적용한 뒤 Hibernate가 스키마를 검증합니다. Redis 없이 로컬 PDF를 읽습니다.
 
 ```sh
 ./gradlew bootRun --args='--spring.profiles.active=local --server.address=127.0.0.1 --server.port=18086 --policy.redis.enabled=false'
@@ -161,9 +162,9 @@ curl -i http://localhost:8080/test
 
 [V1 초기 스키마](../src/main/resources/db/migration/V1__init_schema.sql)는 업무 테이블 14개와 조회용 B-tree 인덱스 10개를 `IF NOT EXISTS`로 생성하고 테이블, 컬럼, 외래 키에 설명을 등록합니다. 같은 이름의 테이블과 인덱스는 유지합니다. 기존 테이블은 V1에서 참조하는 컬럼과 제약조건을 갖춰야 합니다.
 
-Flyway 이력이 없는 빈 DB에서는 첫 기동 시 V1이 실행됩니다. 이미 다른 테이블이 있는 DB는 스키마와 적용 이력을 먼저 확인해야 합니다. V1 적용 후 테이블이 누락된 경우에는 재기동으로 복구되지 않습니다.
+Flyway 이력이 없는 빈 DB에서는 첫 기동 시 V1과 V2가 실행됩니다. 이미 다른 테이블이 있는 DB는 스키마와 적용 이력을 먼저 확인해야 합니다. V1 적용 후 테이블이 누락된 경우에는 재기동으로 복구되지 않습니다.
 
-아래 명령으로 각 버전의 `success`가 `t`인지 확인합니다. 테이블 목록에는 업무 테이블 14개와 `flyway_schema_history`가 표시됩니다.
+아래 명령으로 각 버전의 `success`가 `t`인지 확인합니다. 테이블 목록에는 업무 테이블 14개, [벡터 테이블](DATABASE.md#정책-벡터-테이블) `policy_vector`와 `flyway_schema_history`가 표시됩니다.
 
 ```sh
 docker exec commerce-agent-postgres psql -U commerce -d commerce_agent \
@@ -171,7 +172,7 @@ docker exec commerce-agent-postgres psql -U commerce -d commerce_agent \
   -c '\dt public.*'
 ```
 
-모든 업무 테이블의 `id`는 PostgreSQL이 자동 생성하므로 INSERT 시 생략합니다. 적용한 파일은 유지하고 다음 변경은 `V2__설명.sql` 형식의 새 파일로 추가합니다. Hibernate는 스키마 검증만 수행하며 H2 기반 `test` 프로필에서는 Flyway를 비활성화합니다.
+모든 업무 테이블의 `id`는 PostgreSQL이 자동 생성하므로 INSERT 시 생략합니다. 적용한 파일은 유지하고 다음 변경은 `V3__설명.sql` 형식의 새 파일로 추가합니다. Hibernate는 스키마 검증만 수행하며 H2 기반 `test` 프로필에서는 Flyway를 비활성화합니다.
 
 ### 4. pgvector 확인
 
@@ -205,11 +206,41 @@ TTL 명령은 남은 초를 표시합니다. 위 두 서버만 실행 중이라�
 
 [Redis 통합 테스트](../src/test/kotlin/ai/jhm/commerceagentserver/policy/cache/RedisPolicyIntegrationTest.kt)는 임시 키와 30초 TTL을 사용합니다. 기본 키를 분리하려면 두 서버에 같은 `--policy.redis.key`를 지정하세요. 채널 이름은 키 뒤에 `:refresh`를 붙입니다.
 
-## OpenAI API 키 설정 (선택)
+## Phase 4 정책 검색
 
-로컬에서 OpenAI를 사용할 때만 프로젝트 루트의 `.env`에 `OPENAI_API_KEY`를 추가합니다. `local` 프로필은 이 값을 `spring.ai.openai.api-key`로 읽습니다. 실제 키는 `.env.example`에 기록하지 않습니다.
+JDK 21, Docker, 프로젝트 루트의 `.env`에 설정한 `POSTGRES_PASSWORD`가 필요합니다. 처음이면 [데이터베이스 준비](#1-데이터베이스-준비)를 먼저 확인합니다. 샘플 주문은 없어도 됩니다. 기존 DB라면 `vector` 확장이 설치되어 있어야 합니다. [V2](../src/main/resources/db/migration/V2__policy_vector.sql)는 검색 전용 테이블 `policy_vector`를 추가합니다.
 
-기본 빌드와 테스트에는 키가 필요 없습니다. 현재는 키 설정만 준비된 상태이며 서버 기동 시 OpenAI를 호출하지 않습니다.
+```sh
+docker compose up -d --wait
+./gradlew bootRun --args='--spring.profiles.active=local --server.address=127.0.0.1 --server.port=18086 --policy.redis.enabled=false'
+```
+
+다른 터미널에서 아래 요청을 순서대로 실행합니다. [IntelliJ HTTP 요청](commerce.http)에서도 실행할 수 있습니다.
+
+```sh
+base=http://127.0.0.1:18086/test/policies
+curl -sS -X POST "$base/index"
+curl -sS "$base/search" --json '{"question":"부분 반품 후 남은 금액이 얼마면 볼캡을 회수하나요?","asOf":"2026-12-18","campaign":"CAP30","topK":3}'
+```
+
+- 첫 색인은 21건을 저장합니다. 같은 요청을 반복하면 `indexed=0`, `unchanged=21`입니다. PDF 수정 후 `POST /test/chunks/refresh`로 캐시를 갱신하고 다시 색인합니다. 캐시 갱신만으로 임베딩을 호출하지 않습니다.
+- 모델명, 조항 키, 문서 제목, 조항 제목과 본문의 해시로 변경을 판별합니다. 변경본을 추가하고 해당 모델의 낡은 벡터를 같은 트랜잭션에서 제거합니다. 출처와 적용 조건은 항상 현재 캐시에서 읽습니다. 색인되지 않은 새 조항은 결과에 나타나지 않습니다.
+- `asOf`는 필수입니다. `brand`와 `campaign`을 생략하면 공통 조항만 검색합니다. `documentId`로 범위를 좁힐 수 있습니다. 상담 사례와 같은 조항의 중복 유효 버전은 제외합니다. `topK`는 1~10이며 기본값은 3입니다.
+- 결과의 `score`는 코사인 유사도입니다. 예시에서는 상위 3건 중 `PR-001-2`의 `chunk.metadata.source`와 `page`를 확인합니다. 금액, 기한, 재고 및 최종 판정은 기존 Kotlin 서비스가 담당합니다.
+
+[검색 조건별 요청과 기대 결과](API.md#정책-검색-테스트)에서 행사·브랜드 불일치와 과거 사례 제외를 확인할 수 있습니다.
+
+V2 적용 후 아래 명령으로 로컬 PostgreSQL 통합 테스트를 실행합니다. 테스트 데이터는 롤백합니다.
+
+```sh
+RUN_POLICY_VECTOR_TEST=true ./gradlew test --rerun --tests '*PolicySearchTest'
+```
+
+### OpenAI 임베딩 선택
+
+기본 `local`은 문자 두 개씩의 출현 빈도를 사용하는 `mock` 모드입니다. 실제 의미 검색 품질은 별도로 평가해야 합니다. 유료 호출 전 결제 수단, 잔액, 키와 사용 한도를 확인합니다. `.env`에 `OPENAI_API_KEY`를 설정하고 위 실행 명령에서 `--spring.profiles.active=local,openai`로 변경합니다. 이 조합에서만 키를 Spring AI에 연결합니다. 서버 기동만으로는 과금되지 않습니다.
+
+모드 전환 후 해당 모델로 색인을 한 번 실행합니다. OpenAI 모드에서는 변경된 조항과 검색 질문을 외부로 전송하므로 개인정보를 입력하지 마세요. [text-embedding-3-small](https://developers.openai.com/api/docs/models/text-embedding-3-small)은 [기본 1,536차원](https://developers.openai.com/api/docs/guides/embeddings/)을 사용합니다. 입력 100만 토큰당 $0.02 기준으로 색인과 검색에 총 1만 토큰을 사용하면 약 $0.0002입니다. 실제 사용량에 따라 비용이 달라집니다.
 
 ## 업무 데이터 조회 테스트
 

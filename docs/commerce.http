@@ -52,3 +52,12 @@ POST {{base}}/A123/exchange?memberId=1001&requestedAt={{at}}
 Content-Type: application/json
 
 {"item":{"lineNo":1,"quantity":1,"worn":false},"sizeCode":"L"}
+
+### Phase 4 · 변경 조항 색인 (local,openai 프로필은 유료 호출)
+POST http://127.0.0.1:18086/test/policies/index
+
+### Phase 4 · 사은품 회수 근거 검색
+POST http://127.0.0.1:18086/test/policies/search
+Content-Type: application/json
+
+{"question":"부분 반품 후 남은 금액이 얼마면 볼캡을 회수하나요?","asOf":"2026-12-18","campaign":"CAP30","topK":3}

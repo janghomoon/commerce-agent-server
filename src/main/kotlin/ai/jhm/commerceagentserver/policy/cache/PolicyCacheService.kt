@@ -87,6 +87,8 @@ class PolicyCacheService(
         log.info("Policy cache loaded: {}", refresh())
     }
 
+    fun allChunks(): List<PolicyChunk> = current.files.values.flatMap { it.chunks }
+
     fun list(query: PolicyQuery): List<PolicyChunk> = current.list(query)
 
     fun find(chunkId: String, query: PolicyQuery): PolicyChunk? = current.find(chunkId, query)

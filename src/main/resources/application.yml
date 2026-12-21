@@ -9,8 +9,6 @@ spring:
     validate-on-migrate: true
     clean-disabled: true
   ai:
-    openai:
-      api-key: ${OPENAI_API_KEY:}
     vectorstore:
       type: none
 
@@ -41,6 +39,8 @@ spring:
     password: ${POSTGRES_PASSWORD}
 
 policy:
+  search:
+    mode: mock
   redis:
     enabled: true
     role: publisher
@@ -53,3 +53,16 @@ spring:
       on-profile: test
   flyway:
     enabled: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local & openai
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+
+policy:
+  search:
+    mode: openai

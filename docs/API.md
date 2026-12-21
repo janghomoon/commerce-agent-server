@@ -1,12 +1,38 @@
-# 주문과 상담 판단 테스트 API
+# 주문·상담 판단과 정책 검색 테스트 API
 
 [프로젝트 소개](../README.md) · [실행 환경](GETTING_STARTED.md) · [IntelliJ 요청 모음](commerce.http) · [판정 기준](ARCHITECTURE.md#상담-판단)
 
-이 API는 `local`과 `test` 프로필에서만 제공됩니다. 주문을 조회하고 요청 조건을 평가합니다. 실제 교환·반품 접수, 재고 예약, 사은품 회수 및 환불은 수행하지 않습니다. `memberId`는 테스트용 입력입니다. 인증 수단으로 사용할 수 없으므로 외부에 공개하지 마세요.
+[정책 검색 테스트](#정책-검색-테스트)는 샘플 주문 없이 실행할 수 있습니다.
+
+주문·상담 판단 API는 `local`과 `test` 프로필에서만 제공됩니다. 주문을 조회하고 요청 조건을 평가합니다. 실제 교환·반품 접수, 재고 예약, 사은품 회수 및 환불은 수행하지 않습니다. `memberId`는 테스트용 입력입니다. 인증 수단으로 사용할 수 없으므로 외부에 공개하지 마세요.
+
+## 공통 오류 응답
+
+Spring MVC에서 처리하는 오류는 HTTP 상태와 함께 `status`, `code`, `message`, `fields`를 반환합니다. `fields`에는 확인 가능한 입력 필드명만 담습니다. 예를 들어 검색 요청의 `topK`가 11이면 다음과 같이 응답합니다.
+
+```json
+{
+  "status": 400,
+  "code": "INVALID_REQUEST",
+  "message": "요청 값을 확인하세요.",
+  "fields": ["topK"]
+}
+```
+
+| HTTP | 코드 | 예시 |
+| --- | --- | --- |
+| 400 | `INVALID_REQUEST` | `memberId` 누락, 잘못된 날짜나 수량, `topK` 범위 초과 |
+| 400 | `INVALID_BODY` | JSON 구문 오류, 읽을 수 없는 본문 또는 잘못된 열거형 |
+| 404 | `NOT_FOUND` | 주문 상세 조회 실패, 존재하지 않는 조항 |
+| 405 | `METHOD_NOT_ALLOWED` | POST 전용 경로에 GET 요청 |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | JSON 요청에 지원하지 않는 콘텐츠 유형 사용 |
+| 500 | `INTERNAL_SERVER_ERROR` | 처리하지 못한 내부 오류. 응답에서 예외 메시지와 스택 추적 제외 |
+
+그 밖의 MVC 오류 코드는 `HTTP_상태번호` 형식입니다. 정책 검색 결과가 없으면 HTTP 200과 `[]`를 반환합니다. 유효한 상담 요청에 대한 판단 보류도 HTTP 200이며 `decision`과 `reasonCode`로 구분합니다.
 
 ## 실행
 
-처음이라면 [Phase 3 로컬 실습](GETTING_STARTED.md#phase-3-로컬-실습)에서 PostgreSQL, V1 스키마, 샘플 주문을 준비합니다. 18086에서 서버가 이미 실행 중이고 [A123 주문](http://127.0.0.1:18086/test/orders/A123?memberId=1001)이 조회되면 바로 요청을 보낼 수 있습니다. 기본 포트 8080에서 같은 데이터를 사용하는 경우 예제의 포트만 변경하세요.
+처음이라면 [Phase 3 로컬 실습](GETTING_STARTED.md#phase-3-로컬-실습)에서 PostgreSQL, Flyway 스키마, 샘플 주문을 준비합니다. 18086에서 서버가 이미 실행 중이고 [A123 주문](http://127.0.0.1:18086/test/orders/A123?memberId=1001)이 조회되면 바로 요청을 보낼 수 있습니다. 기본 포트 8080에서 같은 데이터를 사용하는 경우 예제의 포트만 변경하세요.
 
 ## 요청과 응답
 
@@ -60,4 +86,46 @@ curl -sS "$base/E507/defect?memberId=1005&requestedAt=$at" \
 
 ```sh
 RUN_SAMPLE_QUERY_TEST=true ./gradlew test --rerun --tests '*SampleOrderHttpTest'
+```
+
+## 정책 검색 테스트
+
+[Phase 4 로컬 서버](GETTING_STARTED.md#phase-4-정책-검색)를 실행합니다. `local` 프로필에서만 검색 API가 열리며 `test` 프로필로 실행하는 H2 서버에서는 사용할 수 없습니다. 아래 예시는 `mock` 기준입니다. `local,openai`로 실행하면 색인과 검색에서 유료 호출이 발생할 수 있습니다.
+
+```sh
+base=http://127.0.0.1:18086/test/policies
+curl -sS -X POST "$base/index"
+curl -sS "$base/search" --json '{"question":"최초 1회 허용","asOf":"2026-12-18","brand":"GOLF_A","campaign":"WINTER26","documentId":"EX-003","topK":1}'
+```
+
+첫 요청은 모델명과 추가·재사용·제거한 벡터 수를 반환합니다. 두 번째 요청은 `chunk.chunkId=EX-003-1`인 조항을 반환합니다. `brand`만 `GOLF_B`로 바꾸면 이 문서의 적용 대상에서 벗어나므로 HTTP 200과 `[]`가 반환됩니다.
+
+| 검색 필드 | 처리 기준 |
+| --- | --- |
+| `question` | 필수, 2~500자이며 글자나 숫자를 하나 이상 포함 |
+| `asOf` | 필수, `YYYY-MM-DD` 형식. 적용 시작일과 종료일 포함 |
+| `brand`, `campaign` | 각각 생략하면 해당 조건은 공통 조항만 허용. 값을 지정하면 공통 조항과 지정한 코드의 조항을 함께 허용 |
+| `documentId` | 선택. 지정한 문서에서만 검색 |
+| `topK` | 기본 3, 허용 범위 1~10 |
+
+### 검색 결과 확인
+
+아래 네 질문은 `asOf=2026-12-18`, `campaign=CAP30`, `topK=3`으로 실행하고 `documentId`와 `brand`는 생략합니다. [통합 테스트](../src/test/kotlin/ai/jhm/commerceagentserver/policy/search/PolicySearchTest.kt)와 같은 조건입니다.
+
+| 질문 | 상위 3건에 포함될 조항 |
+| --- | --- |
+| 사이즈 교환 재고 부족 | `EX-001-3` 수량과 가용 재고 |
+| 부분 반품 후 남은 금액이 얼마면 볼캡을 회수하나요? | `PR-001-2` 회수 기준 |
+| 판매자가 다르면 합포장 가능한가요? | `LG-002-1` 판매자 분리 |
+| 지퍼가 저절로 내려가요 | `QA-001-1` 부자재 |
+
+`score`와 함께 `chunk.content`, `chunk.metadata.source`, `chunk.metadata.page`를 대조합니다. 적용 가능한 후보가 있어도 해당 모델로 색인되지 않았거나 본문이 바뀌었다면 결과에서 누락될 수 있습니다.
+
+```sh
+# 과거 상담 사례와 기간이 지난 정책은 각각 빈 배열을 반환합니다.
+curl -sS "$base/search" --json '{"question":"매장 재고","asOf":"2026-12-18","documentId":"CS-001"}'
+curl -sS "$base/search" --json '{"question":"최초 1회 허용","asOf":"2027-01-01","brand":"GOLF_A","campaign":"WINTER26","documentId":"EX-003"}'
+
+# 허용 범위를 초과한 topK는 HTTP 400을 반환합니다.
+curl -i "$base/search" --json '{"question":"교환","asOf":"2026-12-18","topK":11}'
 ```

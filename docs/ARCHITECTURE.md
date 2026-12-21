@@ -57,6 +57,24 @@ Redis에는 청크와 파일별 해시를 키 하나에 저장합니다. 채널�
 
 [캐시 조회와 갱신 코드](../src/main/kotlin/ai/jhm/commerceagentserver/policy/cache/PolicyCacheService.kt) · [Redis 저장과 구독 코드](../src/main/kotlin/ai/jhm/commerceagentserver/policy/cache/LocalPolicyRedis.kt)
 
+## 정책 벡터 검색
+
+[PolicySearchConfig](../src/main/kotlin/ai/jhm/commerceagentserver/policy/search/PolicySearchConfig.kt)는 로컬 캐시의 전체 조항을 읽는 함수와 Spring AI `PgVectorStore`를 [PolicySearch](../src/main/kotlin/ai/jhm/commerceagentserver/policy/search/PolicySearch.kt)에 전달합니다. 기본 `local`은 모의 임베딩을, `local,openai`는 OpenAI 임베딩을 사용합니다. 두 모델 모두 1,536차원이지만 서로 다른 모델의 벡터를 비교하지 않습니다.
+
+**색인** · `POST /test/policies/index`
+
+1. `JdbcTemplate`으로 `policy_vector`에 `SHARE ROW EXCLUSIVE` 잠금을 걸어 동시 색인을 직렬화하고 해당 모델의 기존 ID를 조회합니다. 트랜잭션이 끝날 때까지 잠금을 유지하므로 임베딩이 늦어지면 다른 색인 요청도 기다립니다.
+2. 현재 스냅샷에서 정책과 매뉴얼만 선택합니다. 모든 적용 기간을 포함하며 과거 상담 사례는 제외합니다. 모델명, 조항 키, 문서 제목, 조항 제목과 본문으로 SHA-256 해시를 만들고 이 해시에서 UUID를 생성합니다.
+3. 새 ID만 `VectorStore.add`로 임베딩하고 남은 기존 ID는 `VectorStore.delete`로 제거합니다. 같은 조항의 본문이 바뀌면 새 벡터 추가 1건과 이전 벡터 제거 1건으로 집계합니다. 출처 페이지나 적용 기간만 바뀌면 현재 스냅샷의 메타데이터를 사용합니다.
+
+**검색** · `POST /test/policies/search`
+
+1. 캐시 스냅샷에서 기준일, 문서, 브랜드와 행사 조건을 검사합니다. 같은 조항 ID에 여러 버전이 동시에 유효하면 해당 조항을 제외합니다. 후보가 없으면 질문을 임베딩하지 않고 빈 배열을 반환합니다.
+2. 후보의 해시 목록을 필터로 전달합니다. `VectorStore.similaritySearch`가 질문을 임베딩하고 pgvector에서 코사인 유사도 순으로 최대 `topK`건을 가져옵니다.
+3. 검색 결과의 해시를 현재 요청에서 선별한 조항에 연결해 원문과 PDF 출처를 반환합니다. 결과 순위는 상담 판정에 사용하지 않습니다.
+
+**갱신 시 주의할 점** · PDF 변경과 벡터 색인은 별도 작업입니다. Redis 동기화나 정기 갱신이 완료돼도 자동 색인은 실행되지 않습니다. 수정된 본문의 해시가 달라지면 기존 벡터는 검색에서 빠지며, 재색인까지 새 본문도 검색되지 않습니다. 색인 요청은 최신 정책을 읽은 서버에서 실행하세요. 현재는 검색마다 메모리에서 후보 전체를 순회하므로 문서 수가 늘어나면 필터 처리 시간과 DB에 전달하는 해시 목록 크기를 점검해야 합니다.
+
 ## 상담 판단
 
 [CommerceDecisionService](../src/main/kotlin/ai/jhm/commerceagentserver/decision/CommerceDecisionService.kt)는 `local`, `test` 프로필에서 동작합니다. 호출자는 접근 권한을 확인한 회원 ID와 주문번호, 요청 시각, 선택한 상품 행 및 고객이 제공한 정보를 전달합니다. 서비스는 주문과 회원 ID의 일치를 확인하며, 재고 예약이나 반품 접수는 수행하지 않습니다.
