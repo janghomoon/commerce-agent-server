@@ -126,8 +126,8 @@ internal class ChatInput(val text: String) {
     }
 
     fun intent(previous: Intent): Intent = when {
-        has("반품말고교환") -> Intent.EXCHANGE
-        has("교환말고반품") -> Intent.RETURN
+        has("(반품|환불)(말고|대신).{0,15}교환") -> Intent.EXCHANGE
+        has("교환(말고|대신).{0,15}(반품|환불)") -> Intent.RETURN
         has("정책|규정|일반기준") -> Intent.POLICY
         has("불량|하자") || symptoms.isNotEmpty() -> Intent.DEFECT
         has("합포장|한상자|한박스|따로포장|회수지") -> Intent.PICKUP

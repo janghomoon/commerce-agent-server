@@ -17,6 +17,8 @@ class ChatRoutingTest {
         assertEquals(Intent.DEFECT, ChatInput("A123 지퍼 불량").directIntent(start))
         assertEquals(Intent.PICKUP, ChatInput("D406 전체 합포장 가능한가요?").directIntent(start))
         assertEquals(Intent.EXCHANGE, ChatInput("반품 말고 교환").intent(Intent.RETURN))
+        assertEquals(Intent.EXCHANGE, ChatInput("환불 대신 L 사이즈로 교환할게요").intent(Intent.UNKNOWN))
+        assertEquals(Intent.RETURN, ChatInput("교환 대신 그냥 환불해주세요").intent(Intent.EXCHANGE))
         assertNull(ChatInput("네").directIntent(size))
         assertNull(ChatInput("L").directIntent(start))
         assertNull(ChatInput("1개").directIntent(size))

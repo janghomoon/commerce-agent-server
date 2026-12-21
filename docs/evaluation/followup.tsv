@@ -1,0 +1,10 @@
+id	route	expectedTool	tool	expectedReason	reason	pass	sources	ms	chatCalls	input	cached	output	embCalls	embTokens
+F01	MODEL	checkExchange	checkExchange	SIZE_REQUIRED	SIZE_REQUIRED	true		2191	1	450	0	10	0	0
+F02	MODEL	checkExchange	checkExchange	BRAND_EXCEPTION	BRAND_EXCEPTION	true	EX-001-1,EX-001-2,EX-001-3,EX-002-1,EX-002-2,EX-003-1	893	1	460	0	10	0	0
+F03	MODEL	checkReturn	checkReturn	GIFT_RETURN	GIFT_RETURN	true	RT-001-1,RT-001-2,PR-001-1,PR-001-2,PR-001-3	1205	1	460	0	10	0	0
+F04	MODEL	checkPickup	checkPickup	SPLIT_PICKUP	SPLIT_PICKUP	true	RT-001-1,RT-001-2,LG-001-1,LG-002-1	1346	1	459	0	10	0	0
+F05	MODEL	checkDefect	checkDefect	DYE_TRANSFER	DYE_TRANSFER	true	QA-002-2	1172	1	452	0	11	0	0
+F06	MODEL	checkExchange	checkExchange	WEAR_REQUIRED	WEAR_REQUIRED	true	EX-001-1,EX-001-2,EX-001-3	1098	1	443	0	10	0	0
+F07	MODEL	getOrderSummary	getOrderSummary	ORDER_SUMMARY	ORDER_SUMMARY	true		1094	1	445	0	11	0	0
+S04	MODEL	checkExchange	checkExchange	SIZE_REQUIRED	SIZE_REQUIRED	true		956	1	457	0	10	0	0
+S05	MODEL	checkReturn	checkReturn	ORDER_UNKNOWN	ORDER_UNKNOWN	true		1099	1	444	0	10	0	0

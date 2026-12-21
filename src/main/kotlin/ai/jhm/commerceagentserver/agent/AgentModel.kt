@@ -88,7 +88,7 @@ class CommerceTools(private val execute: (Intent) -> ChatResponse) {
         return execute(intent).also { reply = it }.reasonCode
     }
 
-    @Tool(description = "회원 주문 상품을 조회한다.", returnDirect = true)
+    @Tool(description = "구매 내역 자체를 묻는 경우에만 사용한다. 다른 업무의 선행 단계로 호출하지 않는다.", returnDirect = true)
     fun getOrderSummary() = run(Intent.ORDER)
 
     @Tool(description = "사이즈 교환 조건과 재고를 확인한다.", returnDirect = true)
