@@ -93,7 +93,7 @@ docker exec commerce-agent-postgres psql -U commerce -d commerce_agent -c '\d+ p
 | `metadata` | JSONB | 모델명 `model`, 변경 감지 해시 `fingerprint`, 버전이 포함된 조항 키 `key` |
 | `embedding` | vector(1536) | 검색용 임베딩 |
 
-[색인](GETTING_STARTED.md#phase-4-정책-검색) 후 모델별 저장 건수와 차원을 확인합니다. 기본 문서로 `mock-v1`만 색인했다면 21건, 1,536차원입니다. 다른 모델의 행은 별도로 유지됩니다.
+[색인](API.md#정책-검색-테스트) 후 모델별 저장 건수와 차원을 확인합니다. 기본 문서로 `mock-v1`만 색인했다면 21건, 1,536차원입니다. 다른 모델의 행은 별도로 유지됩니다.
 
 ```sql
 SELECT metadata->>'model' AS model, vector_dims(embedding) AS dimensions, count(*) AS chunks
